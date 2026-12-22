@@ -5,7 +5,7 @@ local M = {}
 
 function M.build(out, layout, ctx)
   local d, th, v = ctx.draw, ctx.theme, ctx.view
-  local c, large, small, tiny = th.colors, th.fonts.large, th.fonts.small, th.fonts.tiny
+  local c, large, tiny = th.colors, th.fonts.large, th.fonts.tiny
   local r, pad = layout.battery, layout.pad
   d.panel(out, th, r)
 
@@ -31,17 +31,16 @@ function M.build(out, layout, ctx)
 
   local x = cx + radius + pad
   local w = r.x + r.w - 4 - x
-  local block = tiny.h + small.h
-  local gap = math.floor((r.h - tiny.h - 2 * block) / 4)
-  d.label(out, tiny, x, r.y + gap, w, "BATTERY", c.caption)
+  local block = th.fonts.small.h + th.fonts.normal.h
+  local gap = math.floor((r.h - 2 * block) / 3)
   -- The second column is wider: used mAh can have five digits.
-  local col = math.floor(w * 0.45)
+  local col = math.floor(w * 0.38)
   local x2 = x + col
-  local y1, y2 = r.y + 2 * gap + tiny.h, r.y + 3 * gap + tiny.h + block
+  local y1, y2 = r.y + gap, r.y + 2 * gap + block
   d.metric(out, th, x2, y1, w - col, "CURRENT", function() return v.current end)
   d.metric(out, th, x2, y2, w - col, "USED", function() return v.used end)
-  d.metric(out, th, x, y1, col - 4, "PACK", function() return v.packV end)
-  d.metric(out, th, x, y2, col - 4, "CELLS", function() return v.cells end)
+  d.metric(out, th, x, y1, col - 2, "PACK", function() return v.packV end)
+  d.metric(out, th, x, y2, col - 2, "CELLS", function() return v.cells end)
 end
 
 return M

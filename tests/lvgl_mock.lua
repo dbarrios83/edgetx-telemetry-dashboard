@@ -13,12 +13,6 @@ local PROPERTIES = {
   vline = COMMON .. "rounded dashGap dashWidth",
 }
 
--- Height, width per letter (from "CONNECTED") and per digit, from the 2.12.2 simulator.
-local FONTS = {
-  [480] = { [1] = { 12, 5.7, 5 }, [2] = { 17, 8.3, 7 }, [3] = { 20, 10.3, 9 }, [4] = { 29, 15.6, 14 }, [5] = { 40, 20.8, 18 } },
-  [800] = { [1] = { 17, 7.9, 7 }, [2] = { 23, 11.6, 10 }, [3] = { 27, 14.2, 13 }, [4] = { 42, 21.6, 19 }, [5] = { 55, 28.4, 25 } },
-}
-
 local GLOBALS = { "lvgl", "lcd", "TINSIZE", "SMLSIZE", "BOLD", "MIDSIZE", "DBLSIZE", "LEFT", "CENTER", "RIGHT",
   "BOOL", "CHOICE", "getValue", "getTime", "getStickMode", "getUsage", "loadScript" }
 
@@ -37,10 +31,16 @@ end
 
 function M.textSize(text, font)
   local f = M.fonts[font]
-  text = text:gsub("°", "'")
-  local _, digits = text:gsub("%d", "")
-  local _, thin = text:gsub("[%.:' ]", "")
-  return math.ceil(digits * f[3] + thin * f[3] * 0.6 + (#text - digits - thin) * f[2]), f[1]
+  local tenths = 0
+  for i = 1, #text do
+    local byte = text:byte(i)
+    if byte < 127 then
+      tenths = tenths + f.w[byte - 31]
+    elseif byte >= 192 then -- first byte of a longer character: the degree sign
+      tenths = tenths + f.w[96]
+    end
+  end
+  return math.ceil(tenths / 10), f.h
 end
 
 -- Starts the widget and runs fn(app). Options: w, h, state, stickMode
@@ -48,7 +48,7 @@ end
 function M.run(paths, o, fn)
   local saved = {}
   for _, name in ipairs(GLOBALS) do saved[name] = _G[name] end
-  M.fonts = FONTS[o.w == 800 and 800 or 480]
+  M.fonts = dofile(paths.TESTS_DIR .. "lvgl_fonts.lua")[o.w == 800 and 800 or 480]
   M.objects, M.sources, M.time = nil, {}, 0
   local sticks = o.sticks or {}
   local function set(name, value) _G[name] = value end
@@ -67,7 +67,7 @@ function M.run(paths, o, fn)
     local root = paths.ROOT_DIR .. "SCRIPTS/WIDGETS/FPVDASH2/"
     local widget = assert(loadfile(root .. "main.lua"))()
     local options = { demoState = o.state or 1, stickMode = o.stickMode or 1, showPerf = o.showPerf or 0,
-      gpsFormat = o.gpsFormat or 1 }
+      gpsFormat = o.gpsFormat or 1, colors = o.colors }
     local app = { widget = widget, sticks = sticks, options = options }
     app.instance = widget.create({ x = 0, y = 0, w = o.w, h = o.h }, options, root)
     widget.update(app.instance, options)
@@ -89,7 +89,7 @@ function M.labels()
   for _, o in ipairs(M.objects) do
     if o.type == "label" and (not o.visible or o.visible()) then
       local text = value(o.text)
-      local w, h = M.textSize(text, o.font)
+      local w, h = M.textSize(text, value(o.font))
       local x, y = o.x, o.y
       if o.pos then x, y = o.pos() end
       if o.align == 1 then x = x + math.floor((o.w - w) / 2) elseif o.align == 2 then x = x + o.w - w end

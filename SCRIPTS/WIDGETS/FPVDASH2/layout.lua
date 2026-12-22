@@ -6,8 +6,8 @@ local M = {}
 -- left corner on top of the widget.
 local SCREENS = {
   ["480x272"] = { header = 45, top = 88, sticks = 80, strip = 22, gap = 3, margin = 4, pad = 8 },
-  ["480x320"] = { header = 45, top = 102, sticks = 90, strip = 34, gap = 3, margin = 4, pad = 8 },
-  ["800x480"] = { header = 62, top = 166, sticks = 150, strip = 44, gap = 3, margin = 6, pad = 14 },
+  ["480x320"] = { header = 45, top = 98, sticks = 86, strip = 38, gap = 3, margin = 4, pad = 8 },
+  ["800x480"] = { header = 62, top = 160, sticks = 144, strip = 50, gap = 3, margin = 6, pad = 14 },
 }
 
 local function rect(x, y, w, h)

@@ -76,7 +76,6 @@ local function create(zone, options, path)
   return {
     zone = zone,
     options = options,
-    theme = modules.theme.create(),
     view = modules.view.create(),
     sticks = {},
     perf = { text = "", frames = 0, peak = 0, since = getTime() },
@@ -91,6 +90,7 @@ local function update(widget, options)
   widget.demoState = options.demoState
   widget.stickMode = resolveStickMode(options.stickMode)
   widget.view.degrees = options.gpsFormat ~= 2
+  widget.theme = m.theme.create(options.colors)
   widget.layout = m.layout.compute(widget.zone.w, widget.zone.h)
 
   lvgl.clear()
@@ -126,6 +126,7 @@ return {
     { "stickMode", CHOICE or COMBO, 1, { "Auto", "1", "2", "3", "4" } },
     { "showPerf", BOOL, 0 },
     { "gpsFormat", CHOICE or COMBO, 1, { "Degrees and minutes", "Military" } },
+    { "colors", CHOICE or COMBO, 1, { "Dark blue", "Black", "Light" } },
   },
   create = create,
   update = update,

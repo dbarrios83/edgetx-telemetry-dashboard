@@ -24,14 +24,14 @@ end
 
 function M.build(out, layout, ctx)
   local d, th, v = ctx.draw, ctx.theme, ctx.view
-  local c, tiny, small = th.colors, th.fonts.tiny, th.fonts.small
+  local c, tiny, small, normal = th.colors, th.fonts.tiny, th.fonts.small, th.fonts.normal
   local r, pad = layout.sticks, layout.pad
   d.panel(out, th, r)
 
   local size = r.h - 8
-  local block = tiny.h + small.h
+  local block = small.h + normal.h
   local gap = math.floor((r.h - 2 * block) / 3)
-  local textW = d.textWidth(small, "-100%") + 2
+  local textW = d.textWidth(normal, "-100%") + 2
 
   -- Mirrored around the middle: text, box, mode, box, text.
   local mid = r.x + math.floor(r.w / 2)
@@ -62,12 +62,20 @@ function M.build(out, layout, ctx)
 
   gps(d.metric(out, th, mid - modeHalf, row2, 2 * modeHalf, "SATS", function() return v.sats end,
     function() return v.satsLevel == "none" and c.text or c[v.satsLevel] end, CENTER))
+
+  -- A longitude has up to nine characters: one size smaller to fit.
+  local function position(x, w, name, text, align)
+    gps(d.label(out, small, x, row1, w, name, c.caption, align),
+      d.label(out, small, x, row1 + small.h, w, text, c.text, align))
+  end
+  local leftX = r.x + pad
+  local leftW = textX[1] - leftX - 4
   if v.degrees then
-    gps(d.metric(out, th, r.x + pad, row1, textX[1] - r.x - pad - 4, function() return v.latName end, function() return v.latText end))
-    gps(d.metric(out, th, gpsX, row1, gpsW, function() return v.lonName end, function() return v.lonText end, nil, RIGHT))
+    position(leftX, leftW, function() return v.latName end, function() return v.latText end)
+    position(gpsX, gpsW, function() return v.lonName end, function() return v.lonText end, RIGHT)
   else
-    gps(d.metric(out, th, r.x + pad, row1, textX[1] - r.x - pad - 4, "MGRS", function() return v.grid[1] end))
-    gps(d.metric(out, th, gpsX, row1, gpsW, "GRID", function() return v.grid[2] end, nil, RIGHT))
+    position(leftX, leftW, "MGRS", function() return v.grid[1] end)
+    position(gpsX, gpsW, "GRID", function() return v.grid[2] end, RIGHT)
   end
 end
 

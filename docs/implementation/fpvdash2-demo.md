@@ -12,6 +12,7 @@ A look at a possible FPVDASH 2.0, built with EdgeTX's LVGL objects. It lives in 
 | `stickMode` | Auto (the radio's setting), 1-4 |
 | `showPerf` | Shows CPU, frames per second and Lua memory in the header |
 | `gpsFormat` | Degrees and minutes (default), or Military (MGRS) |
+| `colors` | Dark blue (default), Black, or Light |
 
 It needs App Mode on 480x272, 480x320 or 800x480. Anywhere else it shows a message.
 
@@ -33,9 +34,9 @@ EdgeTX 2.12.2 simulator, sticks moving all the time, 2026-12-22.
 
 | | Result |
 |---|---|
-| CPU | 5% of EdgeTX's Lua limit per frame, 6% on 480x272 |
+| CPU | 5% of EdgeTX's Lua limit per frame, 7% on 480x272 |
 | Frames per second | 20 |
-| Lua memory, this demo | 76 KB |
+| Lua memory, this demo | 78 KB |
 | Lua memory, current widget | 132 KB, including telemetry reading, which the demo doesn't have |
 
 - CPU is `getUsage()`: Lua instructions for `refresh()` plus all the functions inside the objects. It doesn't include the time EdgeTX takes to draw.

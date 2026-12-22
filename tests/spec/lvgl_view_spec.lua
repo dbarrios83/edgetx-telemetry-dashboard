@@ -1,11 +1,27 @@
 -- FPVDASH2 demo: what the screen says in each state.
 return function(t, _, paths)
   local ui = dofile(paths.TESTS_DIR .. "lvgl_mock.lua")
-  local COLORS = { ok = 0x2DD4BF, warn = 0xF0B54D, bad = 0xF26464, track = 0x304454 }
+  local COLORS
+
+  local function contrast(a, b)
+    local function light(rgb)
+      local sum = 0
+      for i, share in ipairs({ 0.2126, 0.7152, 0.0722 }) do
+        local c = math.floor(rgb / 256 ^ (3 - i)) % 256 / 255
+        sum = sum + share * (c <= 0.04045 and c / 12.92 or ((c + 0.055) / 1.055) ^ 2.4)
+      end
+      return sum
+    end
+    local x, y = light(a), light(b)
+    return (math.max(x, y) + 0.05) / (math.min(x, y) + 0.05)
+  end
 
   local function run(o, fn)
     o.w, o.h = o.w or 480, o.h or 320
-    ui.run(paths, o, fn)
+    ui.run(paths, o, function(app)
+      COLORS = app.instance.theme.colors
+      fn(app)
+    end)
   end
 
   local function shows(text)
@@ -76,13 +92,36 @@ return function(t, _, paths)
       end)
     end)
 
-    t.it("warning state uses amber and red", function()
-      run({ state = 2 }, function()
-        local lit, color = litSegments()
-        t.assertEqual(lit, 5)
-        t.assertEqual(color, COLORS.bad)
-        t.assertEqual(ui.value(ui.find("arc")[1].color), COLORS.warn)
-        t.assertEqual(shows("6").color, COLORS.warn)
+    for scheme, name in ipairs({ "dark blue", "black", "light" }) do
+      t.it("warning state uses amber and red, " .. name, function()
+        run({ state = 2, colors = scheme }, function()
+          local lit, color = litSegments()
+          t.assertEqual(lit, 5)
+          t.assertEqual(color, COLORS.bad)
+          t.assertEqual(ui.value(ui.find("arc")[1].color), COLORS.warn)
+          t.assertEqual(shows("6").color, COLORS.warn)
+        end)
+      end)
+
+      t.it("text stands out from its panel, " .. name, function()
+        run({ colors = scheme }, function()
+          for _, key in ipairs({ "text", "caption", "ok", "warn", "bad" }) do
+            t.assertTrue(contrast(COLORS[key], COLORS.panel) >= 4.5, key .. " is too faint")
+          end
+          t.assertTrue(contrast(COLORS.text, COLORS.canvas) >= 4.5, "header text is too faint")
+          t.assertTrue(contrast(shows("DEMO").color, COLORS.warn) >= 4.5, "DEMO tag is too faint")
+        end)
+      end)
+    end
+
+    t.it("colours change with the setting; dark blue without one", function()
+      run({}, function(app)
+        t.assertEqual(COLORS.panel, 0x101C29)
+        for scheme, panel in ipairs({ 0x101C29, 0x000000, 0xFFFFFF }) do
+          app.options.colors = scheme
+          app.widget.update(app.instance, app.options)
+          t.assertEqual(app.instance.theme.colors.panel, panel)
+        end
       end)
     end)
 

@@ -2,29 +2,31 @@
 
 local M = {}
 
-local COLORS = {
-  canvas = 0x09131E,
-  panel = 0x101C29,
-  border = 0x263B4E,
-  well = 0x0A1520,
-  grid = 0x31495C,
-  track = 0x304454,
-  text = 0xEDF7FD,
-  caption = 0x9EB3C5,
-  ok = 0x2DD4BF,
-  warn = 0xF0B54D,
-  bad = 0xF26464,
-  none = 0x687C8C,
+-- In the order of the "colors" option.
+local SCHEMES = {
+  { -- Dark blue
+    canvas = 0x09131E, panel = 0x101C29, border = 0x263B4E, well = 0x0A1520, grid = 0x31495C, track = 0x304454,
+    text = 0xEDF7FD, caption = 0xC3D3E0, ok = 0x2DD4BF, warn = 0xFFC21A, bad = 0xF26464, none = 0x687C8C,
+  },
+  { -- Black
+    canvas = 0x000000, panel = 0x000000, border = 0x4A4A4A, well = 0x000000, grid = 0x5A5A5A, track = 0x333333,
+    text = 0xFFFFFF, caption = 0xD0D0D0, ok = 0x2EE6C8, warn = 0xFFC21A, bad = 0xFF5252, none = 0x909090,
+  },
+  { -- Light
+    canvas = 0xDCE4EA, panel = 0xFFFFFF, border = 0x9FB0BE, well = 0xEEF3F6, grid = 0x9FB0BE, track = 0xCBD6DE,
+    text = 0x0B1620, caption = 0x3F5263, ok = 0x00796B, warn = 0xA85B00, bad = 0xC62828, none = 0x647786,
+  },
 }
 
-function M.create()
+-- Anything but a known scheme number is dark blue.
+function M.create(scheme)
   local colors = {}
-  for name, rgb in pairs(COLORS) do
+  for name, rgb in pairs(SCHEMES[scheme] or SCHEMES[1]) do
     colors[name] = lcd.RGB(rgb)
   end
 
   local fonts = {}
-  local flags = { tiny = TINSIZE, small = SMLSIZE, bold = BOLD, large = MIDSIZE, huge = DBLSIZE }
+  local flags = { tiny = TINSIZE, small = SMLSIZE, normal = 0, bold = BOLD, large = MIDSIZE, huge = DBLSIZE }
   for name, flag in pairs(flags) do
     local _, h = lcd.sizeText("0", flag)
     fonts[name] = { flag = flag, h = h }
@@ -52,9 +54,9 @@ end
 
 -- Caption with its value underneath.
 function M.metric(out, theme, x, y, w, caption, text, color, align)
-  local tiny, small = theme.fonts.tiny, theme.fonts.small
-  return M.label(out, tiny, x, y, w, caption, theme.colors.caption, align),
-    M.label(out, small, x, y + tiny.h, w, text, color or theme.colors.text, align)
+  local small, normal = theme.fonts.small, theme.fonts.normal
+  return M.label(out, small, x, y, w, caption, theme.colors.caption, align),
+    M.label(out, normal, x, y + small.h, w, text, color or theme.colors.text, align)
 end
 
 function M.textWidth(font, text)
