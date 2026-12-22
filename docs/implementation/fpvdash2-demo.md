@@ -10,7 +10,7 @@ A look at a possible FPVDASH 2.0, built with EdgeTX's LVGL objects. It lives in 
 |---|---|
 | `demoState` | Normal, Warning, No telemetry, Long names, No GPS |
 | `stickMode` | Auto (the radio's setting), 1-4 |
-| `showPerf` | Shows CPU, frames per second and Lua memory in the header |
+| `showPerf` | Shows CPU, frames per second and Lua memory in the header, in place of the versions |
 | `gpsFormat` | Degrees and minutes (default), or Military (MGRS) |
 | `colors` | Light (default) or Dark blue |
 | `textSize` | Large, Medium (default: small names, large values) or Small |
@@ -37,7 +37,7 @@ EdgeTX 2.12.2 simulator, sticks moving all the time, 2026-12-22.
 
 | | Result |
 |---|---|
-| CPU | 5% of EdgeTX's Lua limit per frame, 6% on 480x272 |
+| CPU | 5% of EdgeTX's Lua limit per frame, all three sizes |
 | Frames per second | 20 |
 | Lua memory, this demo | 75 KB |
 | Lua memory, current widget | 132 KB, including telemetry reading, which the demo doesn't have |

@@ -1,68 +1,43 @@
--- The two bottom strips: mode, signal to noise and versions, then timers.
--- Every value gets the same width and is centred in it.
+-- The bottom row: flight mode, signal to noise and downlink quality on the
+-- left, timers on the right. Every value gets the same width and is centred in it.
 
 local M = {}
 
 local function strip(out, ctx, r, items)
   local d, th = ctx.draw, ctx.theme
-  local c, caption, big = th.colors, th.fonts.caption, th.fonts.value
   d.panel(out, th, r)
 
-  -- Caption above the value where there is room, else beside it.
-  local stacked = r.h >= caption.h + big.h
+  local y = r.y + math.floor((r.h - th.fonts.caption.h - th.fonts.value.h) / 2)
   for i = 1, #items do
-    local item = items[i]
     local x = r.x + math.floor((i - 1) * r.w / #items)
     local w = r.x + math.floor(i * r.w / #items) - x
-    if stacked then
-      d.metric(out, th, x, r.y + math.floor((r.h - caption.h - big.h) / 2), w, item.name, item.text, nil, CENTER)
-    else
-      -- Caption and value are centred together, so they move when the
-      -- value gets longer or shorter. Measured only when it changes. A
-      -- very long value (a flight mode name) drops one size to fit.
-      local nameW = d.textWidth(caption, item.name) + 4
-      local shown, left, font
-      local function measure()
-        local text = item.text()
-        if text ~= shown then
-          shown, font = text, big
-          local textW = d.textWidth(big, text)
-          if nameW + textW > w - 6 then
-            font, textW = caption, d.textWidth(caption, text)
-          end
-          left = x + math.max(2, math.floor((w - nameW - textW) / 2))
-        end
+    local text = items[i][2]
+    local _, value = d.metric(out, th, x, y, w, items[i][1], text, nil, CENTER)
+    -- A long flight mode name drops one size, to stay off the panel's
+    -- edge. Measured only when the text changes.
+    local shown, flag
+    value.font = function()
+      local now = text()
+      if now ~= shown then
+        local fits = d.textWidth(th.fonts.value, now) <= w - 10
+        shown, flag = now, fits and th.fonts.value.flag or th.fonts.small.flag
       end
-      local nameY = r.y + math.floor((r.h - caption.h) / 2)
-      d.label(out, caption, x, nameY, nameW, item.name, c.caption).pos = function()
-        measure()
-        return left, nameY
-      end
-      local value = d.label(out, big, x + nameW, r.y, w - nameW - 2, item.text, c.text)
-      value.pos = function()
-        measure()
-        return left + nameW, r.y + math.floor((r.h - font.h) / 2)
-      end
-      value.font = function()
-        measure()
-        return font.flag
-      end
+      return flag
     end
   end
 end
 
 function M.build(out, layout, ctx)
   local v = ctx.view
-  strip(out, ctx, layout.strip1, {
-    { name = "MODE", text = function() return v.mode end },
-    { name = "SNR", text = function() return v.snr end },
-    { name = "ELRS", text = function() return v.elrs end },
-    { name = "EDGETX", text = function() return v.edgetx end },
+  strip(out, ctx, layout.flight, {
+    { "MODE", function() return v.mode end },
+    { "SNR", function() return v.snr end },
+    { "DOWNLINK", function() return v.downlink end },
   })
-  strip(out, ctx, layout.strip2, {
-    { name = "TIMER 1", text = function() return v.timers[1] end },
-    { name = "TIMER 2", text = function() return v.timers[2] end },
-    { name = "TIMER 3", text = function() return v.timers[3] end },
+  strip(out, ctx, layout.timers, {
+    { "TIMER 1", function() return v.timers[1] end },
+    { "TIMER 2", function() return v.timers[2] end },
+    { "TIMER 3", function() return v.timers[3] end },
   })
 end
 

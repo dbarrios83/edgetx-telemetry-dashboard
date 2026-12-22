@@ -48,10 +48,11 @@ function M.build(out, layout, ctx)
     color = function() return c[v.statusLevel] end }
   d.label(out, value, statusX, row2, statusW, function() return v.status end, c.text)
 
-  if ctx.perf then
-    local x = statusX + statusW + 4
-    d.label(out, tiny, x, row2 + value.h - tiny.h - 2, iconX - x - 4, function() return ctx.perf.text end, c.caption)
-  end
+  -- Versions, or the speed figures while showPerf is on.
+  local x = statusX + statusW
+  d.label(out, tiny, x, row2 + math.floor((value.h - tiny.h) / 2) + 1, iconX - x - 8, function()
+    return ctx.perf and ctx.perf.text or v.versions
+  end, c.caption, RIGHT)
 end
 
 return M

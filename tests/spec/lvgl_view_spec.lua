@@ -61,7 +61,8 @@ return function(t, _, paths)
     t.it("shows every flight value of today's widget", function()
       run({ state = 1 }, function()
         for _, text in ipairs({ "Demo Quad", "7.9V", "22 Dec  14:05", "CONNECTED", "3.85", "15.4V", "4S", "98%",
-          "-72dBm", "250Hz", "100mW", "12.3A", "640mAh", "12", "ACRO", "+8dB", "02:31", "01:02", "00:00", "3.5.3", "2.12.2" }) do
+          "-72dBm", "250Hz", "100mW", "12.3A", "640mAh", "12", "ACRO", "+8dB", "100%", "02:31", "01:02", "00:00",
+          "ELRS 3.5.3   EDGETX 2.12.2" }) do
           t.assertNotNil(shows(text), "missing: " .. text)
         end
       end)
@@ -78,12 +79,12 @@ return function(t, _, paths)
     t.it("without telemetry, telemetry panels show no number, no ring and no bar", function()
       run({ state = 3 }, function(app)
         t.assertNotNil(shows("NO TELEMETRY"))
+        t.assertNotNil(shows("ELRS --   EDGETX 2.12.2"))
         local l = app.instance.layout
-        for _, r in ipairs({ l.battery, l.link, l.strip1 }) do
+        for _, r in ipairs({ l.battery, l.link, l.flight }) do
           for _, label in ipairs(ui.labels()) do
             if label.x >= r.x and label.x < r.x + r.w and label.y >= r.y and label.y < r.y + r.h then
-              -- EdgeTX's own version doesn't come from telemetry.
-              t.assertTrue(label.text == "2.12.2" or not label.text:find("%d"), "shows '" .. label.text .. "'")
+              t.assertTrue(not label.text:find("%d"), "shows '" .. label.text .. "'")
             end
           end
         end

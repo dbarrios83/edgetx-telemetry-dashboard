@@ -5,9 +5,9 @@ local M = {}
 -- Header heights match the EdgeTX logo, which EdgeTX draws in the top
 -- left corner on top of the widget.
 local SCREENS = {
-  ["480x272"] = { header = 45, top = 88, sticks = 80, strip = 22, gap = 3, margin = 4, pad = 8 },
-  ["480x320"] = { header = 45, top = 98, sticks = 86, strip = 38, gap = 3, margin = 4, pad = 8 },
-  ["800x480"] = { header = 62, top = 160, sticks = 144, strip = 50, gap = 3, margin = 6, pad = 14 },
+  ["480x272"] = { header = 45, top = 92, sticks = 80, strip = 42, gap = 3, margin = 4, pad = 8 },
+  ["480x320"] = { header = 45, top = 110, sticks = 100, strip = 52, gap = 3, margin = 4, pad = 8 },
+  ["800x480"] = { header = 62, top = 174, sticks = 160, strip = 69, gap = 3, margin = 6, pad = 14 },
 }
 
 local function rect(x, y, w, h)
@@ -23,8 +23,7 @@ function M.compute(w, h)
   local halfW = math.floor((inner - s.gap) / 2)
   local topY = s.header + s.gap
   local sticksY = topY + s.top + s.gap
-  local strip1Y = sticksY + s.sticks + s.gap
-  local strip2Y = strip1Y + s.strip + s.gap
+  local stripY = sticksY + s.sticks + s.gap
 
   return {
     pad = s.pad,
@@ -34,8 +33,8 @@ function M.compute(w, h)
     battery = rect(x, topY, halfW, s.top),
     link = rect(x + inner - halfW, topY, halfW, s.top),
     sticks = rect(x, sticksY, inner, s.sticks),
-    strip1 = rect(x, strip1Y, inner, s.strip),
-    strip2 = rect(x, strip2Y, inner, s.strip),
+    flight = rect(x, stripY, halfW, s.strip),
+    timers = rect(x + inner - halfW, stripY, halfW, s.strip),
   }
 end
 

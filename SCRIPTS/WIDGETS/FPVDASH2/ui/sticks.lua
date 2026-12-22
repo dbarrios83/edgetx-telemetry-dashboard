@@ -26,7 +26,8 @@ function M.build(out, layout, ctx)
   local r, pad = layout.sticks, layout.pad
   d.panel(out, th, r)
 
-  local size = r.h - 8 - r.h % 2 -- even, so the middle is a whole pixel
+  local size = math.min(r.h - 8, math.floor(r.w * 0.17))
+  size = size - size % 2 -- even, so the middle is a whole pixel
   local rowY = r.y + math.floor((r.h - caption.h - value.h) / 2)
 
   -- Mirrored around the middle: position, box, satellites, box, position.
@@ -35,7 +36,7 @@ function M.build(out, layout, ctx)
   local offset = half + pad
   local boxX = { mid - offset - size, mid + offset }
   for side = 1, 2 do
-    gimbal(out, ctx, boxX[side], r.y + 4, size, side * 2 - 1, side * 2)
+    gimbal(out, ctx, boxX[side], r.y + math.floor((r.h - size) / 2), size, side * 2 - 1, side * 2)
   end
 
   local function gps(...)

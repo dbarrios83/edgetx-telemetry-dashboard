@@ -22,16 +22,19 @@ function M.build(out, layout, ctx)
   local count = v.segmentCount
   local gap = math.max(3, math.floor(w / 100))
   local segW = math.floor((w - gap * (count - 1)) / count)
+  -- The first and last segment touch the edges; rounding goes to the gaps.
+  local step = (w - segW) / (count - 1)
   for i = 1, count do
-    out[#out + 1] = { type = "rectangle", x = x + (i - 1) * (segW + gap), y = barY, w = segW, h = barH,
+    out[#out + 1] = { type = "rectangle", x = x + math.floor((i - 1) * step + 0.5), y = barY, w = segW, h = barH,
       rounded = 2, filled = true,
       color = function() return i <= v.segments and c[v.lqLevel] or c.track end }
   end
 
+  -- Lined up with the bar: left edge, middle, right edge.
   local col = math.floor(w / 3)
-  d.metric(out, th, x, valuesY, col - 4, "RSSI", function() return v.rssi end)
-  d.metric(out, th, x + col, valuesY, col - 4, "RATE", function() return v.rate end)
-  d.metric(out, th, x + 2 * col, valuesY, col - 4, "POWER", function() return v.power end)
+  d.metric(out, th, x, valuesY, col, "RSSI", function() return v.rssi end)
+  d.metric(out, th, x + math.floor((w - col) / 2), valuesY, col, "RATE", function() return v.rate end, nil, CENTER)
+  d.metric(out, th, x + w - col, valuesY, col, "POWER", function() return v.power end, nil, RIGHT)
 end
 
 return M

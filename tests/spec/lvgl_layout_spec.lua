@@ -64,20 +64,62 @@ return function(t, _, paths)
         end)
       end)
 
+      t.it(s.w .. "x" .. s.h .. " battery values keep the same margin on both sides", function()
+        for state = 1, #STATES do
+          ui.run(paths, { w = s.w, h = s.h, state = state }, function(app)
+            local r, pad = app.instance.layout.battery, app.instance.layout.pad
+            local ring, at = ui.find("arc")[1], {}
+            for _, l in ipairs(ui.labels()) do at[l.text] = l end
+            for _, name in ipairs({ "PACK", "CELLS" }) do
+              t.assertEqual(at[name].x, ring.x + ring.radius + pad)
+            end
+            for _, name in ipairs({ "CURRENT", "USED" }) do
+              t.assertEqual(at[name].x + at[name].w, r.x + r.w - pad)
+            end
+          end)
+        end
+      end)
+
+      t.it(s.w .. "x" .. s.h .. " link bar and its values fill the panel evenly", function()
+        for state = 1, #STATES do
+          ui.run(paths, { w = s.w, h = s.h, state = state }, function(app)
+            local r, pad = app.instance.layout.link, app.instance.layout.pad
+            local left, right = r.x + pad, r.x + r.w - pad
+            local first, last = s.w, 0
+            for _, o in ipairs(ui.find("rectangle")) do
+              if type(o.color) == "function" and not o.size and o.y > r.y then
+                first, last = math.min(first, o.x), math.max(last, o.x + o.w)
+              end
+            end
+            t.assertEqual(first, left)
+            t.assertEqual(last, right)
+
+            local values = {}
+            for _, l in ipairs(ui.labels()) do
+              if l.text == "RSSI" or l.text == "RATE" or l.text == "POWER" then values[l.text] = l end
+            end
+            t.assertEqual(values.RSSI.x, left)
+            t.assertNear(values.RATE.x + values.RATE.w / 2, (left + right) / 2, 1)
+            t.assertEqual(values.POWER.x + values.POWER.w, right)
+          end)
+        end
+      end)
+
       t.it(s.w .. "x" .. s.h .. " bottom values are centred in equal spaces", function()
         for state = 1, #STATES do
           ui.run(paths, { w = s.w, h = s.h, state = state }, function(app)
-            for name, count in pairs({ strip1 = 4, strip2 = 3 }) do
+            for name, count in pairs({ flight = 3, timers = 3 }) do
               local r = app.instance.layout[name]
               local cellW = r.w / count
               for cell = 0, count - 1 do
                 local first, last, found = s.w, 0, 0
                 for _, l in ipairs(ui.labels()) do
-                  if l.y >= r.y and l.y < r.y + r.h and math.floor((l.x + l.w / 2 - r.x) / cellW) == cell then
+                  if l.x >= r.x and l.y >= r.y and l.y < r.y + r.h and math.floor((l.x + l.w / 2 - r.x) / cellW) == cell then
                     first, last, found = math.min(first, l.x), math.max(last, l.x + l.w), found + 1
                   end
                 end
                 t.assertEqual(found, 2)
+                t.assertTrue(first >= r.x + 4 and last <= r.x + r.w - 4, name .. " value " .. cell + 1 .. " touches the edge")
                 t.assertNear((first + last) / 2, r.x + (cell + 0.5) * cellW, 3, name .. " value " .. cell + 1)
               end
             end
@@ -92,7 +134,12 @@ return function(t, _, paths)
           local l = app.instance.layout
           t.assertEqual(l.battery.y, l.link.y)
           t.assertTrue(l.battery.x + l.battery.w < l.link.x)
-          local order = { l.header, l.battery, l.sticks, l.strip1, l.strip2 }
+          for _, key in ipairs({ "x", "w" }) do
+            t.assertEqual(l.flight[key], l.battery[key])
+            t.assertEqual(l.timers[key], l.link[key])
+          end
+          t.assertTrue(l.flight.y + l.flight.h < s.h)
+          local order = { l.header, l.battery, l.sticks, l.flight }
           for i = 2, #order do
             t.assertTrue(order[i - 1].y + order[i - 1].h < order[i].y, "panel " .. i .. " touches the one above")
           end

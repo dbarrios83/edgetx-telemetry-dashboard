@@ -30,17 +30,18 @@ function M.build(out, layout, ctx)
   d.label(out, tiny, cx - radius + thickness, textY + large.h - 2, inner, "V / CELL", c.caption, CENTER)
 
   local x = cx + radius + pad
-  local w = r.x + r.w - 4 - x
+  local w = r.x + r.w - pad - x
   local block = th.fonts.caption.h + th.fonts.value.h
   local gap = math.floor((r.h - 2 * block) / 3)
-  -- The second column is wider: used mAh can have five digits.
-  local col = math.floor(w * 0.38)
-  local x2 = x + col
   local y1, y2 = r.y + gap, r.y + 2 * gap + block
-  d.metric(out, th, x2, y1, w - col, "CURRENT", function() return v.current end)
-  d.metric(out, th, x2, y2, w - col, "USED", function() return v.used end)
-  d.metric(out, th, x, y1, col - 2, "PACK", function() return v.packV end)
-  d.metric(out, th, x, y2, col - 2, "CELLS", function() return v.cells end)
+  -- One column at each edge, like the link panel. The right one is wider:
+  -- used mAh can have five digits.
+  local leftW = math.floor(w * 0.36)
+  local rightX, rightW = x + leftW, w - leftW
+  d.metric(out, th, x, y1, leftW, "PACK", function() return v.packV end)
+  d.metric(out, th, x, y2, leftW, "CELLS", function() return v.cells end)
+  d.metric(out, th, rightX, y1, rightW, "CURRENT", function() return v.current end, nil, RIGHT)
+  d.metric(out, th, rightX, y2, rightW, "USED", function() return v.used end, nil, RIGHT)
 end
 
 return M
