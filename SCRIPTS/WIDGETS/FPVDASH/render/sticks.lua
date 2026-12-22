@@ -409,7 +409,12 @@ local function connectionIconState(tpwr, rqly)
     end
   end
 
-  if (tpwr or 0) <= 0 then
+  -- nil means "sensor not discovered", which is not the same as a real
+  -- 0 mW reading: without TX power, link quality alone decides.
+  if tpwr == nil and rqly == nil then
+    return "dead"
+  end
+  if tpwr ~= nil and tpwr <= 0 then
     return "dead"
   end
 
@@ -432,8 +437,9 @@ local function drawLinkQualitySection(rect, telemetry, state)
   local text = formatLinkQualityText(telemetry)
   local color = _TEXT_COLOR
 
-  local tpwr = telemetry and toNumber(telemetry.txPower) or 0
-  local rqly = telemetry and toNumber(telemetry.linkQuality) or 0
+  local available = telemetry.available or {}
+  local tpwr = available.txPower and toNumber(telemetry.txPower) or nil
+  local rqly = available.linkQuality and toNumber(telemetry.linkQuality) or nil
   local iconKey = connectionIconState(tpwr, rqly)
   local icon = CONNECTION_ICONS[iconKey] or CONNECTION_ICONS.ok
 

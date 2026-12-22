@@ -40,6 +40,40 @@ return function(t, mock, paths)
   local THEME = { textColor = 0xFFFF, iconFolder = "dark", isLight = false }
   local BOUNDS = { x = 0, y = 0, w = 480, h = 130 }
 
+  t.describe("render/sticks.lua link quality icon", function()
+    local function linkIconFor(sensors)
+      local icons
+      mock.withInstall({ sensors = sensors, rssiStream = 80 }, function()
+        local read = paths.loadWidgetModule("telemetry/read.lua")
+        local session = read.init()
+        local sticks = paths.loadWidgetModule("render/sticks.lua")
+        sticks.draw(BOUNDS, read.snapshot(session), nil, THEME)
+        icons = drawBitmapPathsContaining("connection-")
+      end)
+      t.assertEqual(#icons, 1)
+      return icons[1]:match("connection%-(%a+)%.png")
+    end
+
+    t.it("follows link quality when the TX power sensor is not discovered", function()
+      t.assertEqual(linkIconFor({ RQly = { value = 100 } }), "ok")
+      t.assertEqual(linkIconFor({ RQly = { value = 70 } }), "warn")
+      t.assertEqual(linkIconFor({ RQly = { value = 40 } }), "low")
+    end)
+
+    t.it("follows link quality when TX power is reported", function()
+      t.assertEqual(linkIconFor({ RQly = { value = 100 }, TPWR = { value = 100 } }), "ok")
+      t.assertEqual(linkIconFor({ RQly = { value = 40 }, TPWR = { value = 100 } }), "low")
+    end)
+
+    t.it("still shows dead when TX power is reported as 0", function()
+      t.assertEqual(linkIconFor({ RQly = { value = 100 }, TPWR = { value = 0 } }), "dead")
+    end)
+
+    t.it("still shows dead when neither TX power nor link quality is discovered", function()
+      t.assertEqual(linkIconFor({ RxBt = { value = 16 } }), "dead")
+    end)
+  end)
+
   t.describe("render/sticks.lua RX battery icon and text", function()
     t.it("shows the placeholder with no icon when the sensor is genuinely undiscovered", function()
       mock.withInstall({

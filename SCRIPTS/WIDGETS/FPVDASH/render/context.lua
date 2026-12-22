@@ -231,17 +231,26 @@ local function formatPacketRate(raw)
   return tostring(math.floor(n + 0.5)) .. "Hz"
 end
 
-local function formatRssi(raw)
+local function formatSignal(raw, unit)
   local n = toNumber(raw)
   if not n or n == 0 then
     return "--"
   end
 
   if n >= 0 then
-    return tostring(math.floor(n + 0.5)) .. "dBm"
+    return tostring(math.floor(n + 0.5)) .. unit
   end
 
-  return tostring(math.ceil(n - 0.5)) .. "dBm"
+  return tostring(math.ceil(n - 0.5)) .. unit
+end
+
+local function formatRssi(raw)
+  return formatSignal(raw, "dBm")
+end
+
+-- SNR is a ratio between signal and noise, so dB, not dBm.
+local function formatSnr(raw)
+  return formatSignal(raw, "dB")
 end
 
 local function bestRssi(v1, v2)
@@ -343,7 +352,7 @@ function M.draw(rect, telemetry, state, theme)
       satColor = _TEXT_COLOR
     end
     fmText = formatFlightMode(fm)
-    snrText = formatRssi(rsnr)
+    snrText = formatSnr(rsnr)
     capText = formatCapacity(cap)
   else
     -- Disconnected view: keep placeholders compact (no units / no ANT prefix).
