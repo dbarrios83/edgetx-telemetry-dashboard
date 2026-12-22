@@ -9,6 +9,7 @@ local NORMAL = {
   lq = 98, rssi = -72, rate = 250, power = 100,
   current = 12.3, used = 640, gps = true, sats = 12, lat = 45.8326, lon = 6.8652, mode = "ACRO", snr = 8,
   timers = { 151, 62, 0 },
+  elrs = "3.5.3", edgetx = "2.12.2",
 }
 
 -- Battery and satellites amber, link red, so both colours are on screen.
@@ -19,12 +20,14 @@ local WARNING = {
   lq = 45, rssi = -104, rate = 250, power = 500,
   current = 38.6, used = 1180, gps = true, sats = 6, lat = 45.8301, lon = 6.8597, mode = "ANGL", snr = -6,
   timers = { 284, 195, 0 },
+  elrs = "3.5.3", edgetx = "2.12.2",
 }
 
 local NO_TELEMETRY = {
   model = "Demo Quad", radioV = 7.9, clock = "22 Dec  14:05",
   connected = false,
   timers = { 0, 0, 0 },
+  edgetx = "2.12.2",
 }
 
 local LONG = {
@@ -34,6 +37,7 @@ local LONG = {
   lq = 100, rssi = -108, rate = 1000, power = 1000,
   current = 148.8, used = 10450, gps = true, sats = 28, lat = -48.8768, lon = -123.3933, mode = "Freestyle1", snr = -12,
   timers = { 5999, 5999, 5999 },
+  elrs = "3.5.10", edgetx = "2.12.10",
 }
 
 -- A quad without GPS: the satellite and position texts disappear.

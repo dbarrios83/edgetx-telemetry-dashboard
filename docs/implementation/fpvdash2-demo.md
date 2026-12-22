@@ -20,7 +20,7 @@ It needs App Mode on 480x272, 480x320 or 800x480. Anywhere else it shows a messa
 
 `update()` builds the screen once. Each frame, `view.lua` turns the data into texts and colours, and EdgeTX calls the small functions inside the objects to pick up changes. The colour limits are the ones the current widget draws with. The ring is empty at 3.3 V per cell and full at 4.2 V.
 
-The main screen leaves out what isn't needed in flight: ELRS and EdgeTX versions, stick percentages and the stick mode. They are meant for a later details page.
+The main screen leaves out what isn't needed in flight: stick percentages and the stick mode. They are meant for a later details page.
 
 ## GPS
 
@@ -36,9 +36,9 @@ EdgeTX 2.12.2 simulator, sticks moving all the time, 2026-12-22.
 
 | | Result |
 |---|---|
-| CPU | 5% of EdgeTX's Lua limit per frame, all three sizes |
+| CPU | 5% of EdgeTX's Lua limit per frame, 6% on 480x272 |
 | Frames per second | 20 |
-| Lua memory, this demo | 70 KB |
+| Lua memory, this demo | 74 KB |
 | Lua memory, current widget | 132 KB, including telemetry reading, which the demo doesn't have |
 
 - CPU is `getUsage()`: Lua instructions for `refresh()` plus all the functions inside the objects. It doesn't include the time EdgeTX takes to draw.

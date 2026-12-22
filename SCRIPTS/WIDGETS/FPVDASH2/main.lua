@@ -4,7 +4,7 @@
 -- follow the radio's own gimbals. It reads no telemetry, sends nothing
 -- and changes no setting. Not part of the release zip.
 
-local PARTS = { "header", "battery", "link", "sticks", "strip" }
+local PARTS = { "header", "battery", "link", "sticks", "strips" }
 local STICK_SOURCES = { "rud", "ele", "thr", "ail" }
 
 local modules
