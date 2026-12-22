@@ -35,7 +35,7 @@ EdgeTX 2.12.2 simulator, sticks moving all the time, 2026-12-22.
 |---|---|
 | CPU, all three sizes | 5% of EdgeTX's Lua limit per frame |
 | Frames per second | 20 |
-| Lua memory, this demo | 75 KB |
+| Lua memory, this demo | 76 KB |
 | Lua memory, current widget | 132 KB, including telemetry reading, which the demo doesn't have |
 
 - CPU is `getUsage()`: Lua instructions for `refresh()` plus all the functions inside the objects. It doesn't include the time EdgeTX takes to draw.

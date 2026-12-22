@@ -10,8 +10,6 @@ local SCREENS = {
   ["800x480"] = { header = 62, top = 166, sticks = 150, strip = 44, gap = 3, margin = 6, pad = 14 },
 }
 
-local BATTERY_SHARE = 0.37
-
 local function rect(x, y, w, h)
   return { x = x, y = y, w = w, h = h }
 end
@@ -22,7 +20,7 @@ function M.compute(w, h)
   if not s then return nil end
 
   local x, inner = s.margin, w - 2 * s.margin
-  local batteryW = math.floor(inner * BATTERY_SHARE)
+  local halfW = math.floor((inner - s.gap) / 2)
   local topY = s.header + s.gap
   local sticksY = topY + s.top + s.gap
   local strip1Y = sticksY + s.sticks + s.gap
@@ -33,8 +31,8 @@ function M.compute(w, h)
     logoW = s.header,
     screen = rect(0, 0, w, h),
     header = rect(0, 0, w, s.header),
-    battery = rect(x, topY, batteryW, s.top),
-    link = rect(x + batteryW + s.gap, topY, inner - batteryW - s.gap, s.top),
+    battery = rect(x, topY, halfW, s.top),
+    link = rect(x + inner - halfW, topY, halfW, s.top),
     sticks = rect(x, sticksY, inner, s.sticks),
     strip1 = rect(x, strip1Y, inner, s.strip),
     strip2 = rect(x, strip2Y, inner, s.strip),

@@ -82,11 +82,12 @@ function M.updateGps(v, mgrs)
   v.lonName = v.lon and (v.lon < 0 and "LON W" or "LON E") or "LON"
   v.latText, v.lonText = M.degreesMinutes(v.lat), M.degreesMinutes(v.lon)
   local square, easting, northing = mgrs.convert(v.lat, v.lon)
-  v.grid[1], v.grid[2], v.grid[3] = square or NO_DATA, easting or "", northing or ""
+  v.grid[1] = square or NO_DATA
+  v.grid[2] = square and easting .. " " .. northing or NO_DATA
 end
 
 function M.create()
-  return { grid = { NO_DATA, "", "" }, segmentCount = SEGMENTS, timers = {}, axis = {}, percent = {}, percentText = {} }
+  return { grid = { NO_DATA, NO_DATA }, segmentCount = SEGMENTS, timers = {}, axis = {}, percent = {}, percentText = {} }
 end
 
 function M.update(v, data, sticks, stickMode)

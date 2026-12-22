@@ -66,7 +66,8 @@ return function(t, _, paths)
         for _, r in ipairs({ l.battery, l.link, l.strip1 }) do
           for _, label in ipairs(ui.labels()) do
             if label.x >= r.x and label.x < r.x + r.w and label.y >= r.y and label.y < r.y + r.h then
-              t.assertNil(label.text:find("%d"), "shows '" .. label.text .. "'")
+              -- EdgeTX's own version doesn't come from telemetry.
+              t.assertTrue(label.text == "2.12.2" or not label.text:find("%d"), "shows '" .. label.text .. "'")
             end
           end
         end
@@ -130,7 +131,7 @@ return function(t, _, paths)
   t.describe("FPVDASH2 GPS", function()
     t.it("shows satellites and the military grid when chosen", function()
       run({ state = 1, gpsFormat = 2 }, function()
-        for _, text in ipairs({ "SATS", "12", "MGRS", "32T LR", "3420", "7766" }) do
+        for _, text in ipairs({ "SATS", "12", "MGRS", "32T LR", "3420 7766" }) do
           t.assertNotNil(shows(text), "missing: " .. text)
         end
       end)

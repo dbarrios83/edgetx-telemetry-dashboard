@@ -1,4 +1,5 @@
--- Ring filled by volts per cell, with pack volts and cell count beside it.
+-- Ring filled by volts per cell, with pack volts, cells, current and used
+-- capacity beside it.
 
 local M = {}
 
@@ -33,8 +34,14 @@ function M.build(out, layout, ctx)
   local block = tiny.h + small.h
   local gap = math.floor((r.h - tiny.h - 2 * block) / 4)
   d.label(out, tiny, x, r.y + gap, w, "BATTERY", c.caption)
-  d.metric(out, th, x, r.y + 2 * gap + tiny.h, w, "PACK", function() return v.packV end)
-  d.metric(out, th, x, r.y + 3 * gap + tiny.h + block, w, "CELLS", function() return v.cells end)
+  -- The second column is wider: used mAh can have five digits.
+  local col = math.floor(w * 0.45)
+  local x2 = x + col
+  local y1, y2 = r.y + 2 * gap + tiny.h, r.y + 3 * gap + tiny.h + block
+  d.metric(out, th, x2, y1, w - col, "CURRENT", function() return v.current end)
+  d.metric(out, th, x2, y2, w - col, "USED", function() return v.used end)
+  d.metric(out, th, x, y1, col - 4, "PACK", function() return v.packV end)
+  d.metric(out, th, x, y2, col - 4, "CELLS", function() return v.cells end)
 end
 
 return M

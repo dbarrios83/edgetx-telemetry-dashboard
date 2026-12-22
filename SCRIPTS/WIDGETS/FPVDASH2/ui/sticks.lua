@@ -1,5 +1,5 @@
 -- Both gimbals, following the radio's sticks, with values beside them.
--- When the quad has GPS: satellites at the left edge, position at the right.
+-- When the quad has GPS: position at both edges, satellites in the middle.
 
 local M = {}
 
@@ -48,7 +48,7 @@ function M.build(out, layout, ctx)
     d.metric(out, th, textX[side], r.y + 2 * gap + block, textW, NAMES[v.axis[iy]], function() return v.percentText[iy] end, nil, align)
   end
 
-  d.label(out, tiny, mid - modeHalf, r.y + math.floor((r.h - tiny.h) / 2), 2 * modeHalf, "MODE " .. v.stickMode, c.caption, CENTER)
+  d.label(out, tiny, mid - modeHalf, r.y + gap, 2 * modeHalf, "MODE " .. v.stickMode, c.caption, CENTER)
 
   local row1, row2 = r.y + gap, r.y + 2 * gap + block
   local edge = r.x + r.w - pad
@@ -60,17 +60,14 @@ function M.build(out, layout, ctx)
     end
   end
 
-  gps(d.metric(out, th, r.x + pad, row1, textX[1] - r.x - pad - 4, "SATS", function() return v.sats end,
-    function() return v.satsLevel == "none" and c.text or c[v.satsLevel] end))
+  gps(d.metric(out, th, mid - modeHalf, row2, 2 * modeHalf, "SATS", function() return v.sats end,
+    function() return v.satsLevel == "none" and c.text or c[v.satsLevel] end, CENTER))
   if v.degrees then
-    gps(d.metric(out, th, gpsX, row1, gpsW, function() return v.latName end, function() return v.latText end, nil, RIGHT))
-    gps(d.metric(out, th, gpsX, row2, gpsW, function() return v.lonName end, function() return v.lonText end, nil, RIGHT))
+    gps(d.metric(out, th, r.x + pad, row1, textX[1] - r.x - pad - 4, function() return v.latName end, function() return v.latText end))
+    gps(d.metric(out, th, gpsX, row1, gpsW, function() return v.lonName end, function() return v.lonText end, nil, RIGHT))
   else
-    local top = r.y + math.floor((r.h - tiny.h - 3 * small.h) / 2)
-    gps(d.label(out, tiny, gpsX, top, gpsW, "MGRS", c.caption, RIGHT))
-    for i = 1, 3 do
-      gps(d.label(out, small, gpsX, top + tiny.h + (i - 1) * small.h, gpsW, function() return v.grid[i] end, c.text, RIGHT))
-    end
+    gps(d.metric(out, th, r.x + pad, row1, textX[1] - r.x - pad - 4, "MGRS", function() return v.grid[1] end))
+    gps(d.metric(out, th, gpsX, row1, gpsW, "GRID", function() return v.grid[2] end, nil, RIGHT))
   end
 end
 

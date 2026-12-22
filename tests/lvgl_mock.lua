@@ -39,7 +39,7 @@ function M.textSize(text, font)
   local f = M.fonts[font]
   text = text:gsub("°", "'")
   local _, digits = text:gsub("%d", "")
-  local _, thin = text:gsub("[%.:']", "")
+  local _, thin = text:gsub("[%.:' ]", "")
   return math.ceil(digits * f[3] + thin * f[3] * 0.6 + (#text - digits - thin) * f[2]), f[1]
 end
 
@@ -90,9 +90,10 @@ function M.labels()
     if o.type == "label" and (not o.visible or o.visible()) then
       local text = value(o.text)
       local w, h = M.textSize(text, o.font)
-      local x = o.x
-      if o.align == 1 then x = o.x + math.floor((o.w - w) / 2) elseif o.align == 2 then x = o.x + o.w - w end
-      out[#out + 1] = { text = text, x = x, y = o.y, w = w, h = h, room = o.w, color = value(o.color) }
+      local x, y = o.x, o.y
+      if o.pos then x, y = o.pos() end
+      if o.align == 1 then x = x + math.floor((o.w - w) / 2) elseif o.align == 2 then x = x + o.w - w end
+      out[#out + 1] = { text = text, x = x, y = y, w = w, h = h, room = o.w, color = value(o.color) }
     end
   end
   return out
