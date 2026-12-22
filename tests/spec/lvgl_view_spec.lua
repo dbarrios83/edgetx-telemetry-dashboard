@@ -128,15 +128,15 @@ return function(t, _, paths)
   end)
 
   t.describe("FPVDASH2 GPS", function()
-    t.it("shows satellites and the military grid", function()
-      run({ state = 1 }, function()
+    t.it("shows satellites and the military grid when chosen", function()
+      run({ state = 1, gpsFormat = 2 }, function()
         for _, text in ipairs({ "SATS", "12", "MGRS", "32T LR", "3420", "7766" }) do
           t.assertNotNil(shows(text), "missing: " .. text)
         end
       end)
     end)
-    t.it("shows degrees and minutes when chosen", function()
-      run({ state = 4, gpsFormat = 2 }, function()
+    t.it("shows degrees and minutes by default", function()
+      run({ state = 4 }, function()
         for _, text in ipairs({ "LAT S", "48°52.61'", "LON W", "123°23.60'" }) do
           t.assertNotNil(shows(text), "missing: " .. text)
         end

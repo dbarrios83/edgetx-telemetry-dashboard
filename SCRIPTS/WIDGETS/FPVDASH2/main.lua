@@ -90,7 +90,7 @@ local function update(widget, options)
   widget.options = options
   widget.demoState = options.demoState
   widget.stickMode = resolveStickMode(options.stickMode)
-  widget.view.degrees = options.gpsFormat == 2
+  widget.view.degrees = options.gpsFormat ~= 2
   widget.layout = m.layout.compute(widget.zone.w, widget.zone.h)
 
   lvgl.clear()
@@ -125,7 +125,7 @@ return {
     { "demoState", CHOICE or COMBO, 1, { "Normal", "Warning", "No telemetry", "Long names", "No GPS" } },
     { "stickMode", CHOICE or COMBO, 1, { "Auto", "1", "2", "3", "4" } },
     { "showPerf", BOOL, 0 },
-    { "gpsFormat", CHOICE or COMBO, 1, { "Military", "Degrees and minutes" } },
+    { "gpsFormat", CHOICE or COMBO, 1, { "Degrees and minutes", "Military" } },
   },
   create = create,
   update = update,

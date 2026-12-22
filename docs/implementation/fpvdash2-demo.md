@@ -11,7 +11,7 @@ A look at a possible FPVDASH 2.0, built with EdgeTX's LVGL objects. It lives in 
 | `demoState` | Normal, Warning, No telemetry, Long names, No GPS |
 | `stickMode` | Auto (the radio's setting), 1-4 |
 | `showPerf` | Shows CPU, frames per second and Lua memory in the header |
-| `gpsFormat` | Military (MGRS), or Degrees and minutes |
+| `gpsFormat` | Degrees and minutes (default), or Military (MGRS) |
 
 It needs App Mode on 480x272, 480x320 or 800x480. Anywhere else it shows a message.
 

@@ -7,7 +7,7 @@ return function(t, _, paths)
   local function eachScreen(fn)
     for _, s in ipairs(SCREENS) do
       for state, name in ipairs(STATES) do
-        for gpsFormat, format in ipairs({ "military", "degrees" }) do
+        for gpsFormat, format in ipairs({ "degrees", "military" }) do
           t.it(s.w .. "x" .. s.h .. " " .. name .. ", " .. format, function()
             ui.run(paths, { w = s.w, h = s.h, state = state, gpsFormat = gpsFormat }, function(app) fn(s, app) end)
           end)
