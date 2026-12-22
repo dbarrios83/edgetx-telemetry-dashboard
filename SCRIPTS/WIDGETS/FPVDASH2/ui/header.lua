@@ -1,4 +1,4 @@
--- Model name, DEMO tag, link status, clock and radio battery.
+-- Model name, link status, clock and radio battery.
 
 local M = {}
 
@@ -12,12 +12,22 @@ function M.build(out, layout, ctx)
   local top = math.floor((r.h - bold.h - value.h) / 2)
   local row2 = top + bold.h
 
-  local clockW = d.textWidth(value, v.clock) + 4
+  -- Room for the widest date, since the screen isn't rebuilt at midnight.
+  local clockW = 0
+  for month = 1, 12 do
+    clockW = math.max(clockW, d.textWidth(value, ctx.clock(30, month, 0, 0)) + 4)
+  end
   local clockY = top + math.floor((bold.h - value.h) / 2)
   d.label(out, value, right - clockW, clockY, clockW, function() return v.clock end, c.text, RIGHT)
 
   local nameW = right - clockW - pad - left
-  d.label(out, bold, left, top, nameW, d.fitName(bold, v.model, nameW), c.text)
+  local shown, short
+  d.label(out, bold, left, top, nameW, function()
+    if v.model ~= shown then
+      shown, short = v.model, d.fitName(bold, v.model, nameW)
+    end
+    return short
+  end, c.text)
 
   -- Radio battery: volts at the edge, drawn battery to its left.
   local voltsW = d.textWidth(value, "88.8V")
@@ -34,14 +44,18 @@ function M.build(out, layout, ctx)
     color = levelColor,
     size = function() return math.max(1, math.floor((iconW - 4) * v.radioFill)), iconH - 4 end }
 
-  -- Always on, so nobody takes these values for real ones.
-  local tag = "DEMO"
-  local tagW = d.textWidth(value, tag) + 10
-  out[#out + 1] = { type = "rectangle", x = left, y = row2 + 1, w = tagW, h = value.h - 1, rounded = 3, filled = true, color = c.warn }
-  d.label(out, value, left + 5, row2, tagW - 5, tag, c.panel)
+  -- So nobody takes made-up values for real ones.
+  local dotX = left
+  if ctx.demo then
+    local tag = "DEMO"
+    local tagW = d.textWidth(value, tag) + 10
+    out[#out + 1] = { type = "rectangle", x = left, y = row2 + 1, w = tagW, h = value.h - 1, rounded = 3, filled = true, color = c.warn }
+    d.label(out, value, left + 5, row2, tagW - 5, tag, c.panel)
+    dotX = left + tagW + 8
+  end
 
   local dotR = math.floor(value.h / 4)
-  local dotX = left + tagW + 8 + dotR
+  dotX = dotX + dotR
   local statusX = dotX + dotR + 5
   local statusW = d.textWidth(value, "NO TELEMETRY") + 4
   out[#out + 1] = { type = "circle", x = dotX, y = row2 + math.floor(value.h / 2), radius = dotR, filled = true,

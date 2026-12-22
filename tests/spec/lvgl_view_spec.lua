@@ -79,7 +79,7 @@ return function(t, _, paths)
     t.it("without telemetry, telemetry panels show no number, no ring and no bar", function()
       run({ state = 3 }, function(app)
         t.assertNotNil(shows("NO TELEMETRY"))
-        t.assertNotNil(shows("ELRS --   EDGETX 2.12.2"))
+        t.assertNotNil(shows("ELRS 3.5.3   EDGETX 2.12.2"))
         local l = app.instance.layout
         for _, r in ipairs({ l.battery, l.link, l.flight }) do
           for _, label in ipairs(ui.labels()) do

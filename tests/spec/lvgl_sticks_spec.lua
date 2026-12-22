@@ -95,8 +95,8 @@ return function(t, _, paths)
     end)
   end)
 
-  t.describe("FPVDASH2 demo boundary", function()
-    t.it("reads the four sticks and nothing else", function()
+  t.describe("FPVDASH2 boundary", function()
+    t.it("demo reads the four sticks and nothing else", function()
       ui.run(paths, { w = 480, h = 320 }, function()
         for name in pairs(ui.sources) do
           t.assertTrue(name == "ail" or name == "ele" or name == "thr" or name == "rud", "reads " .. name)
@@ -104,13 +104,19 @@ return function(t, _, paths)
       end)
     end)
 
-    t.it("has no call that sends or changes anything", function()
+    t.it("only sends the ELRS module a request for its version", function()
       local files = paths.listFiles(paths.ROOT_DIR .. "SCRIPTS/WIDGETS/FPVDASH2/", "%.lua$")
       t.assertTrue(#files >= 10)
       for _, file in ipairs(files) do
         local code = paths.readFile(file)
-        for _, call in ipairs({ "crossfireTelemetry", "sportTelemetry", "ghostTelemetry", "accessTelemetry",
-          "model%.", "setGlobalVariable", "setTelemetryValue", "setStickySwitch", "serialWrite", "io%.", "playFile", "playTone" }) do
+        if not file:find("telemetry/elrs.lua", 1, true) then
+          t.assertNil(code:find("crossfireTelemetry"), file .. " talks to the module")
+        end
+        for push in code:gmatch("crossfireTelemetryPush(%b())") do
+          t.assertEqual(push, "(0x28, { 0x00, 0xEA })")
+        end
+        for _, call in ipairs({ "sportTelemetry", "ghostTelemetry", "accessTelemetry",
+          "model%.set", "model%.insert", "model%.delete", "model%.reset", "setGlobalVariable", "setTelemetryValue", "setStickySwitch", "serialWrite", "io%.", "playFile", "playTone" }) do
           t.assertNil(code:find(call), file .. " uses " .. call)
         end
       end

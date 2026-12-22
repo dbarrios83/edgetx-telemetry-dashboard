@@ -132,7 +132,7 @@ function M.update(v, data, sticks, stickMode)
   for i = 1, 3 do
     v.timers[i] = timer(data.timers[i])
   end
-  v.versions = "ELRS " .. (t.elrs or NO_DATA) .. "   EDGETX " .. (data.edgetx or NO_DATA)
+  v.versions = "ELRS " .. (data.elrs or NO_DATA) .. "   EDGETX " .. (data.edgetx or NO_DATA)
 
   local axis = v.axis
   axis[1], axis[2], axis[3], axis[4] = M.axes(stickMode)

@@ -1,8 +1,8 @@
--- FPVDASH 2.0 demo: new look built with EdgeTX's LVGL objects.
+-- FPVDASH 2.0: telemetry dashboard built with EdgeTX's LVGL objects.
 --
--- Every value on screen is made up (demo.lua), except the sticks, which
--- follow the radio's own gimbals. It reads no telemetry, sends nothing
--- and changes no setting. Not part of the release zip.
+-- Shows values and changes no setting. The only thing it sends is a "who
+-- are you" to the ELRS module, about once a second until it answers, to
+-- know its version. Not part of the release zip yet.
 
 local PARTS = { "header", "battery", "link", "sticks", "strips" }
 local STICK_SOURCES = { "rud", "ele", "thr", "ail" }
@@ -14,15 +14,18 @@ local modules
 local function loadModules(path)
   if modules then return modules end
   path = path or "/WIDGETS/FPVDASH2/"
-  local function load(name)
+  local function load(name, ...)
     local chunk, err = loadScript(path .. name .. ".lua")
     if not chunk then error("FPVDASH2: " .. name .. ": " .. tostring(err)) end
-    return chunk()
+    return chunk(...)
   end
   local m = { ui = {} }
   m.layout = load("layout")
   m.theme = load("theme")
   m.demo = load("demo")
+  m.live = load("live")
+  m.elrs = load("telemetry/elrs")
+  m.read = load("telemetry/read", load("telemetry/battery"))
   m.mgrs = load("mgrs")
   m.view = load("view")
   for i = 1, #PARTS do
@@ -53,7 +56,9 @@ end
 local function updateView(widget)
   local m = modules
   readSticks(widget.sticks)
-  m.view.update(widget.view, m.demo.get(widget.demoState, getTime()), widget.sticks, widget.stickMode)
+  local time = getTime()
+  local data = widget.demoState and m.demo.get(widget.demoState, time) or m.live.get(widget.live, time)
+  m.view.update(widget.view, data, widget.sticks, widget.stickMode)
   m.view.updateGps(widget.view, m.mgrs)
 end
 
@@ -77,6 +82,7 @@ local function create(zone, options, path)
     zone = zone,
     options = options,
     view = modules.view.create(),
+    live = modules.live.create(modules),
     sticks = {},
     perf = { text = "", frames = 0, peak = 0, since = getTime() },
   }
@@ -87,10 +93,13 @@ end
 local function update(widget, options)
   local m = modules
   widget.options = options
-  widget.demoState = options.demoState
+  -- Off is 1. Anything unexpected counts as Off: made-up values must
+  -- never show by accident.
+  local demo = type(options.demoState) == "number" and options.demoState - 1 or 0
+  widget.demoState = demo >= 1 and demo <= #m.demo.STATES and demo or nil
   widget.stickMode = resolveStickMode(options.stickMode)
   widget.view.degrees = options.gpsFormat ~= 2
-  widget.theme = m.theme.create(options.colors, options.textSize)
+  widget.theme = m.theme.create(options.colors, options.textSize, options.transpLvl)
   widget.layout = m.layout.compute(widget.zone.w, widget.zone.h)
 
   lvgl.clear()
@@ -105,6 +114,8 @@ local function update(widget, options)
     draw = m.theme,
     theme = widget.theme,
     view = widget.view,
+    clock = m.live.clock,
+    demo = widget.demoState ~= nil,
     perf = options.showPerf == 1 and widget.perf or nil,
   }
   for i = 1, #PARTS do
@@ -120,14 +131,15 @@ local function refresh(widget)
 end
 
 return {
-  name = "FPVDASH 2 Demo",
+  name = "FPVDASH 2",
   options = {
-    { "demoState", CHOICE or COMBO, 1, { "Normal", "Warning", "No telemetry", "Long names", "No GPS" } },
-    { "stickMode", CHOICE or COMBO, 1, { "Auto", "1", "2", "3", "4" } },
-    { "showPerf", BOOL, 0 },
-    { "gpsFormat", CHOICE or COMBO, 1, { "Degrees and minutes", "Military" } },
     { "colors", CHOICE or COMBO, 1, { "Light", "Dark blue" } },
     { "textSize", CHOICE or COMBO, 2, { "Large", "Medium", "Small" } },
+    { "transpLvl", CHOICE or COMBO, 1, { "Off", "1", "2", "3" } },
+    { "stickMode", CHOICE or COMBO, 1, { "Auto", "1", "2", "3", "4" } },
+    { "gpsFormat", CHOICE or COMBO, 1, { "Degrees and minutes", "Military" } },
+    { "showPerf", BOOL, 0 },
+    { "demoState", CHOICE or COMBO, 1, { "Off", "Normal", "Warning", "No telemetry", "Long names", "No GPS" } },
   },
   create = create,
   update = update,

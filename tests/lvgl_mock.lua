@@ -14,7 +14,9 @@ local PROPERTIES = {
 }
 
 local GLOBALS = { "lvgl", "lcd", "TINSIZE", "SMLSIZE", "BOLD", "MIDSIZE", "DBLSIZE", "LEFT", "CENTER", "RIGHT",
-  "BOOL", "CHOICE", "getValue", "getTime", "getStickMode", "getUsage", "loadScript" }
+  "BOOL", "CHOICE", "getValue", "getTime", "getStickMode", "getUsage", "loadScript",
+  "getFieldInfo", "getSourceValue", "getRSSI", "getDateTime", "model", "getVersion", "getFlightMode",
+  "crossfireTelemetryPop", "crossfireTelemetryPush" }
 
 local function build(objects)
   for i, object in ipairs(objects) do
@@ -44,7 +46,9 @@ function M.textSize(text, font)
 end
 
 -- Starts the widget and runs fn(app). Options: w, h, state, stickMode
--- (option value), radioMode, sticks.
+-- (option value), radioMode, sticks. state is a demo state, or "off" for
+-- the real values, taken from o.radio: sensors, old (names that stopped
+-- sending), streaming, elrs (version numbers), model, timers, volts.
 function M.run(paths, o, fn)
   local saved = {}
   for _, name in ipairs(GLOBALS) do saved[name] = _G[name] end
@@ -57,7 +61,35 @@ function M.run(paths, o, fn)
   set("lcd", { RGB = function(rgb) return rgb end, sizeText = M.textSize })
   for i, name in ipairs({ "TINSIZE", "SMLSIZE", "BOLD", "MIDSIZE", "DBLSIZE" }) do set(name, i) end
   set("LEFT", 0) set("CENTER", 1) set("RIGHT", 2) set("BOOL", 1) set("CHOICE", 2)
-  set("getValue", function(name) M.sources[name] = true return sticks[name] or 0 end)
+  local radio = o.radio or {}
+  M.radio, M.sent = radio, {}
+  local sensors = radio.sensors or {}
+  set("getFieldInfo", function(name) return sensors[name] ~= nil and { id = name } or nil end)
+  set("getValue", function(name)
+    M.sources[name] = true
+    if sensors[name] ~= nil then return radio.streaming ~= false and sensors[name] ~= "never" and sensors[name] or 0 end
+    if name == "tx-voltage" then return radio.volts end
+    if name:find("^timer") then return radio.timers and radio.timers[tonumber(name:sub(6))] or 0 end
+    return sticks[name] or 0
+  end)
+  -- Like EdgeTX: nothing for a sensor that never arrived, and the last
+  -- value with "not current" for one that stopped.
+  set("getSourceValue", function(name)
+    if sensors[name] == nil or sensors[name] == "never" then return end
+    local current = not (radio.old and radio.old[name])
+    return sensors[name], current, current
+  end)
+  set("getRSSI", function() return radio.streaming == false and 0 or 80 end)
+  set("getDateTime", function() return { year = 2026, mon = 12, day = 22, hour = 14, min = 5, sec = 0 } end)
+  set("model", { getInfo = function() return { name = radio.model or "" } end })
+  set("getVersion", function() return "2.12.2", "tx15", 2, 12, 2, "EdgeTX" end)
+  set("getFlightMode", function() return 0, "" end)
+  set("crossfireTelemetryPop", function()
+    if not radio.elrs then return end
+    local e = radio.elrs
+    return 0x29, { 0xEA, 0xEE, 0x54, 0x58, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, e[1], e[2], e[3] }
+  end)
+  set("crossfireTelemetryPush", function(command) M.sent[#M.sent + 1] = command return true end)
   set("getTime", function() return M.time end)
   set("getStickMode", function() return o.radioMode or 2 end)
   set("getUsage", function() return 10 end)
@@ -66,7 +98,7 @@ function M.run(paths, o, fn)
   local ok, err = pcall(function()
     local root = paths.ROOT_DIR .. "SCRIPTS/WIDGETS/FPVDASH2/"
     local widget = assert(loadfile(root .. "main.lua"))()
-    local options = { demoState = o.state or 1, stickMode = o.stickMode or 1, showPerf = o.showPerf or 0,
+    local options = { demoState = o.state == "off" and 1 or (o.state or 1) + 1, transpLvl = o.transpLvl, stickMode = o.stickMode or 1, showPerf = o.showPerf or 0,
       gpsFormat = o.gpsFormat or 1, colors = o.colors, textSize = o.textSize }
     local app = { widget = widget, sticks = sticks, options = options }
     app.instance = widget.create({ x = 0, y = 0, w = o.w, h = o.h }, options, root)

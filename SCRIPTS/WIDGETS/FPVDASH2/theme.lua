@@ -21,8 +21,12 @@ local TEXT_SIZES = {
   { caption = "tiny", value = "small" }, -- Small
 }
 
+-- In the order of the "transpLvl" option. The panels stay less see-through
+-- than the background, so values keep standing out.
+local OPACITY = { { canvas = 255, panel = 255 }, { canvas = 190, panel = 235 }, { canvas = 130, panel = 215 }, { canvas = 80, panel = 195 } }
+
 -- Anything but a known scheme number is light, and a known size medium.
-function M.create(scheme, textSize)
+function M.create(scheme, textSize, transparency)
   local colors = {}
   for name, rgb in pairs(SCHEMES[scheme] or SCHEMES[1]) do
     colors[name] = lcd.RGB(rgb)
@@ -38,17 +42,19 @@ function M.create(scheme, textSize)
   local size = TEXT_SIZES[textSize] or TEXT_SIZES[2]
   fonts.caption, fonts.value = fonts[size.caption], fonts[size.value]
 
-  return { colors = colors, fonts = fonts }
+  return { colors = colors, fonts = fonts, opacity = OPACITY[transparency] or OPACITY[1] }
 end
 
 function M.background(theme, screen)
   return {
-    { type = "rectangle", x = 0, y = 0, w = screen.w, h = screen.h, filled = true, color = theme.colors.canvas },
+    { type = "rectangle", x = 0, y = 0, w = screen.w, h = screen.h, filled = true, color = theme.colors.canvas,
+      opacity = theme.opacity.canvas },
   }
 end
 
 function M.panel(out, theme, r)
-  out[#out + 1] = { type = "rectangle", x = r.x, y = r.y, w = r.w, h = r.h, rounded = 6, filled = true, color = theme.colors.panel }
+  out[#out + 1] = { type = "rectangle", x = r.x, y = r.y, w = r.w, h = r.h, rounded = 6, filled = true, color = theme.colors.panel,
+    opacity = theme.opacity.panel }
   out[#out + 1] = { type = "rectangle", x = r.x, y = r.y, w = r.w, h = r.h, rounded = 6, thickness = 1, color = theme.colors.border }
 end
 

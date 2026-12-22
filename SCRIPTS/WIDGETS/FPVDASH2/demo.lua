@@ -27,7 +27,7 @@ local NO_TELEMETRY = {
   model = "Demo Quad", radioV = 7.9, clock = "22 Dec  14:05",
   connected = false,
   timers = { 0, 0, 0 },
-  edgetx = "2.12.2",
+  elrs = "3.5.3", edgetx = "2.12.2",
 }
 
 local LONG = {
