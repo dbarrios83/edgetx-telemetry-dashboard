@@ -28,23 +28,26 @@ function M.build(out, layout, ctx)
   d.panel(out, th, r)
 
   local size = r.h - 8
-  local halfW = math.floor(r.w / 2)
   local block = tiny.h + small.h
   local gap = math.floor((r.h - 2 * block) / 3)
-  out[#out + 1] = { type = "vline", x = r.x + halfW, y = r.y + 8, w = 1, h = r.h - 16, color = c.border }
+  local textW = d.textWidth(tiny, "THROTTLE") + 6
 
-  for side = 0, 1 do
-    local ix, iy = side * 2 + 1, side * 2 + 2
-    local x = r.x + side * halfW + pad
-    gimbal(out, ctx, x, r.y + 4, size, ix, iy)
-    local tx = x + size + pad
-    local tw = d.textWidth(tiny, "THROTTLE") + 6
-    d.metric(out, th, tx, r.y + gap, tw, NAMES[v.axis[ix]], function() return v.percentText[ix] end)
-    d.metric(out, th, tx, r.y + 2 * gap + block, tw, NAMES[v.axis[iy]], function() return v.percentText[iy] end)
+  -- Mirrored around the middle: text, box, mode, box, text.
+  local mid = r.x + math.floor(r.w / 2)
+  local modeHalf = math.floor(d.textWidth(tiny, "MODE 4") / 2) + 2
+  local offset = modeHalf + pad
+  local boxX = { mid - offset - size, mid + offset }
+  local textX = { boxX[1] - pad - textW, boxX[2] + size + pad }
+
+  for side = 1, 2 do
+    local ix, iy = side * 2 - 1, side * 2
+    local align = side == 1 and RIGHT or LEFT
+    gimbal(out, ctx, boxX[side], r.y + 4, size, ix, iy)
+    d.metric(out, th, textX[side], r.y + gap, textW, NAMES[v.axis[ix]], function() return v.percentText[ix] end, nil, align)
+    d.metric(out, th, textX[side], r.y + 2 * gap + block, textW, NAMES[v.axis[iy]], function() return v.percentText[iy] end, nil, align)
   end
 
-  local modeW = d.textWidth(tiny, "MODE 4") + 4
-  d.label(out, tiny, r.x + r.w - pad - modeW, r.y + gap, modeW, "MODE " .. v.stickMode, c.caption, RIGHT)
+  d.label(out, tiny, mid - modeHalf, r.y + math.floor((r.h - tiny.h) / 2), 2 * modeHalf, "MODE " .. v.stickMode, c.caption, CENTER)
 end
 
 return M

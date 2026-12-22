@@ -50,10 +50,10 @@ function M.label(out, font, x, y, w, text, color, align)
 end
 
 -- Caption with its value underneath.
-function M.metric(out, theme, x, y, w, caption, text, color)
+function M.metric(out, theme, x, y, w, caption, text, color, align)
   local tiny, small = theme.fonts.tiny, theme.fonts.small
-  M.label(out, tiny, x, y, w, caption, theme.colors.caption)
-  M.label(out, small, x, y + tiny.h, w, text, color or theme.colors.text)
+  M.label(out, tiny, x, y, w, caption, theme.colors.caption, align)
+  M.label(out, small, x, y + tiny.h, w, text, color or theme.colors.text, align)
 end
 
 function M.textWidth(font, text)

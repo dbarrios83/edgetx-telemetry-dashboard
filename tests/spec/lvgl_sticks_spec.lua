@@ -42,6 +42,19 @@ return function(t, _, paths)
       end
     end)
 
+    t.it("both boxes sit the same distance from the middle, centred sticks in the middle of them", function()
+      for _, size in ipairs({ { 480, 272 }, { 480, 320 }, { 800, 480 } }) do
+        ui.run(paths, { w = size[1], h = size[2] }, function()
+          local b, m = boxes(), markers()
+          t.assertEqual(b[1].x, size[1] - (b[2].x + b[2].w))
+          for i = 1, 2 do
+            t.assertEqual(m[i].x, b[i].x + b[i].w / 2)
+            t.assertEqual(m[i].y, b[i].y + b[i].h / 2)
+          end
+        end)
+      end
+    end)
+
     -- Which box and direction each control moves, per stick mode.
     local MOVES = {
       { rud = "1x", ele = "1y", ail = "2x", thr = "2y" },
