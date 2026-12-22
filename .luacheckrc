@@ -29,13 +29,13 @@ max_line_length = false
 
 read_globals = {
   -- Sensor / telemetry read API
-  "getValue", "getFieldInfo", "getFlightMode", "getRSSI", "getTime",
+  "getValue", "getSourceValue", "getFieldInfo", "getFlightMode", "getRSSI", "getTime",
   "getDateTime", "getVersion", "getStickMode", "model",
   -- CRSF telemetry bus (ELRS device-info request/response)
   "crossfireTelemetryPush", "crossfireTelemetryPop",
   -- EdgeTX's substitute for require() -- see main.lua/telemetry/read.lua
   "loadScript",
-  -- FPVDASH2 demo (LVGL)
+  -- FPVDASH2 (LVGL)
   "lvgl", "getUsage", "TINSIZE", "LEFT", "CENTER", "RIGHT",
   -- Drawing API
   "lcd", "Bitmap",
