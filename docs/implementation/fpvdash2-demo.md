@@ -33,7 +33,7 @@ EdgeTX 2.12.2 simulator, sticks moving all the time, 2026-12-22.
 
 | | Result |
 |---|---|
-| CPU, all three sizes | 5% of EdgeTX's Lua limit per frame |
+| CPU | 5% of EdgeTX's Lua limit per frame, 6% on 480x272 |
 | Frames per second | 20 |
 | Lua memory, this demo | 76 KB |
 | Lua memory, current widget | 132 KB, including telemetry reading, which the demo doesn't have |
