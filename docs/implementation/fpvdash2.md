@@ -8,7 +8,7 @@ It shows real telemetry and changes no setting. The only thing it sends is the E
 
 | Option | Values |
 |---|---|
-| `colors` | Light (default) or Dark blue |
+| `colors` | Light (default), Dark blue, Black and gold, or White and gold |
 | `textSize` | Large, Medium (default: small names, large values) or Small |
 | `transpLvl` | How much of the wallpaper shows through: Off (default), 1, 2, 3 |
 | `stickMode` | Auto (the radio's setting), 1-4 |

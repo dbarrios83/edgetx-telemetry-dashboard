@@ -133,7 +133,7 @@ end
 return {
   name = "FPVDASH 2",
   options = {
-    { "colors", CHOICE or COMBO, 1, { "Light", "Dark blue" } },
+    { "colors", CHOICE or COMBO, 1, { "Light", "Dark blue", "Black and gold", "White and gold" } },
     { "textSize", CHOICE or COMBO, 2, { "Large", "Medium", "Small" } },
     { "transpLvl", CHOICE or COMBO, 1, { "Off", "1", "2", "3" } },
     { "stickMode", CHOICE or COMBO, 1, { "Auto", "1", "2", "3", "4" } },

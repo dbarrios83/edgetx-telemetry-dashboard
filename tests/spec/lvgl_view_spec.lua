@@ -93,7 +93,7 @@ return function(t, _, paths)
       end)
     end)
 
-    for scheme, name in ipairs({ "light", "dark blue" }) do
+    for scheme, name in ipairs({ "light", "dark blue", "black and gold", "white and gold" }) do
       t.it("warning state uses amber and red, " .. name, function()
         run({ state = 2, colors = scheme }, function()
           local lit, color = litSegments()
@@ -110,6 +110,12 @@ return function(t, _, paths)
             t.assertTrue(contrast(COLORS[key], COLORS.panel) >= 4.5, key .. " is too faint")
           end
           t.assertTrue(contrast(COLORS.text, COLORS.canvas) >= 4.5, "header text is too faint")
+          if COLORS.gold then
+            local theme = dofile(paths.ROOT_DIR .. "SCRIPTS/WIDGETS/FPVDASH2/theme.lua")
+            for part = 0, 100 do
+              t.assertTrue(contrast(COLORS.ink, theme.goldAt(part / 100)) >= 4.5, "text on gold is too faint")
+            end
+          end
           t.assertTrue(contrast(shows("DEMO").color, COLORS.warn) >= 4.5, "DEMO tag is too faint")
         end)
       end)
@@ -118,7 +124,7 @@ return function(t, _, paths)
     t.it("colours change with the setting; light without one, or with an unknown one", function()
       run({}, function(app)
         t.assertEqual(COLORS.panel, 0xFFFFFF)
-        for scheme, panel in ipairs({ 0xFFFFFF, 0x101C29, 0xFFFFFF }) do
+        for scheme, panel in ipairs({ 0xFFFFFF, 0x101C29, 0x292829, 0xFFFFFF, 0xFFFFFF }) do
           app.options.colors = scheme
           app.widget.update(app.instance, app.options)
           t.assertEqual(app.instance.theme.colors.panel, panel)

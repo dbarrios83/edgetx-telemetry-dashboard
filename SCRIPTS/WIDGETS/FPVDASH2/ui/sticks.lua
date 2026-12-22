@@ -14,10 +14,16 @@ local function gimbal(out, ctx, x, y, size, ix, iy)
   out[#out + 1] = { type = "rectangle", x = x, y = y, w = size, h = size, rounded = 5, thickness = 1, color = c.grid }
   out[#out + 1] = { type = "vline", x = cx, y = y + 4, w = 1, h = size - 8, color = c.grid, dashGap = 3, dashWidth = 3 }
   out[#out + 1] = { type = "hline", x = x + 4, y = cy, w = size - 8, h = 1, color = c.grid, dashGap = 3, dashWidth = 3 }
-  out[#out + 1] = { type = "circle", x = cx, y = cy, radius = dot, filled = true, color = c.ok,
-    pos = function()
-      return cx + math.floor(v.percent[ix] * travel / 100 + 0.5), cy - math.floor(v.percent[iy] * travel / 100 + 0.5)
-    end }
+  local function dotAt(up)
+    return cx - up + math.floor(v.percent[ix] * travel / 100 + 0.5), cy - up - math.floor(v.percent[iy] * travel / 100 + 0.5)
+  end
+  out[#out + 1] = { type = "circle", x = cx, y = cy, radius = dot, filled = true, color = c.accent or c.ok,
+    pos = function() return dotAt(0) end }
+  if c.shine then
+    local up = math.floor(dot / 3 + 0.5)
+    out[#out + 1] = { type = "circle", x = cx - up, y = cy - up, radius = up, filled = true, color = c.shine,
+      pos = function() return dotAt(up) end }
+  end
 end
 
 function M.build(out, layout, ctx)
