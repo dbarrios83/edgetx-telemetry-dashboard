@@ -19,10 +19,10 @@ local SCHEMES = {
     text = 0xFFFBF5, caption = 0xEBC797, ok = 0x3CCB7F, warn = 0xFF8228, bad = 0xFF5D5D, none = 0x949294,
     accent = 0xD8B27A, shine = 0xFFF1D8, glint = 0xFCDEB0, ink = 0x101010, gold = true,
   },
-  { -- White and gold
-    canvas = 0xF7F3EF, panel = 0xFFFFFF, border = 0xC29A63, well = 0xFFFFFF, grid = 0xC29A63, track = 0xDEDFDE,
-    text = 0x101010, caption = 0x4A4542, ok = 0x007A4D, warn = 0xB54500, bad = 0xA8001C, none = 0x737173,
-    accent = 0xBD9256, shine = 0xFFF1D8, glint = 0xE6C18C, ink = 0x101010, gold = true,
+  { -- White and gold: white panels on the same carbon, for strong sun
+    canvas = 0x181818, panel = 0xFFFFFF, border = 0xD1AC7E, well = 0xF7F3EF, grid = 0x845D31, track = 0xC6C3C6,
+    text = 0x000000, caption = 0x393029, ok = 0x00693A, warn = 0xAD3C00, bad = 0xA8001C, none = 0x636163,
+    accent = 0x9C6D31, shine = 0xFFF1D8, glint = 0xE6C18C, ink = 0x101010, gold = true,
   },
 }
 

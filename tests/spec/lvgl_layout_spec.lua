@@ -148,10 +148,11 @@ return function(t, _, paths)
     end
 
     t.it("asks for App Mode instead of squeezing into a smaller zone", function()
-      ui.run(paths, { w = 230, h = 130 }, function()
+      ui.run(paths, { w = 230, h = 130, colors = 4 }, function(app)
         local labels = ui.labels()
         t.assertEqual(#labels, 1)
         t.assertTrue(labels[1].text:find("App Mode", 1, true) ~= nil)
+        t.assertEqual(ui.objects[1].color, app.instance.theme.colors.panel) -- text is made for panels
       end)
     end)
   end)

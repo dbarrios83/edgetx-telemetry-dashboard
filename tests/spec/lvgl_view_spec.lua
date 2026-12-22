@@ -109,8 +109,9 @@ return function(t, _, paths)
           for _, key in ipairs({ "text", "caption", "ok", "warn", "bad" }) do
             t.assertTrue(contrast(COLORS[key], COLORS.panel) >= 4.5, key .. " is too faint")
           end
-          t.assertTrue(contrast(COLORS.text, COLORS.canvas) >= 4.5, "header text is too faint")
-          if COLORS.gold then
+          if not COLORS.gold then
+            t.assertTrue(contrast(COLORS.text, COLORS.canvas) >= 4.5, "header text is too faint")
+          else
             local theme = dofile(paths.ROOT_DIR .. "SCRIPTS/WIDGETS/FPVDASH2/theme.lua")
             for part = 0, 100 do
               t.assertTrue(contrast(COLORS.ink, theme.goldAt(part / 100)) >= 4.5, "text on gold is too faint")

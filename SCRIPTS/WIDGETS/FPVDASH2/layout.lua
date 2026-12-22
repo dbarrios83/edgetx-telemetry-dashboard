@@ -40,7 +40,7 @@ end
 
 function M.unsupported(zone, theme)
   return {
-    { type = "rectangle", x = 0, y = 0, w = zone.w, h = zone.h, filled = true, color = theme.colors.canvas },
+    { type = "rectangle", x = 0, y = 0, w = zone.w, h = zone.h, filled = true, color = theme.colors.panel },
     { type = "label", x = 4, y = 4, w = math.max(zone.w - 8, 1), h = math.max(zone.h - 8, 1),
       font = theme.fonts.small.flag, color = theme.colors.text,
       text = "FPVDASH 2: use App Mode (480x272, 480x320 or 800x480)" },
