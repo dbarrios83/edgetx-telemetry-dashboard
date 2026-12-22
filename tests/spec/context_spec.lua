@@ -68,6 +68,26 @@ return function(t, mock, paths)
       end)
     end)
 
+    t.it("labels SNR in dB and RSSI in dBm", function()
+      mock.withInstall({
+        sensors = {
+          RQly = { value = 95 },
+          ["1RSS"] = { value = -72 },
+          RSNR = { value = -5 },
+        },
+      }, function()
+        local read = paths.loadWidgetModule("telemetry/read.lua")
+        local session = read.init()
+        local context = paths.loadWidgetModule("render/context.lua")
+
+        context.draw(RECT, read.snapshot(session), nil, THEME)
+
+        t.assertTrue(drawnTextContains("-72dBm"))
+        t.assertTrue(drawnTextContains("-5dB"))
+        t.assertFalse(drawnTextContains("-5dBm"))
+      end)
+    end)
+
     t.it("falls back from RSNR to SNR when only the secondary alias is discovered", function()
       mock.withInstall({
         sensors = {
@@ -87,7 +107,9 @@ return function(t, mock, paths)
         local evaluated = state.evaluate(snap)
         context.draw(RECT, snap, evaluated, THEME)
 
-        t.assertTrue(drawnTextContains("12dBm"))
+        -- SNR is a ratio (dB), not an absolute power level (dBm).
+        t.assertTrue(drawnTextContains("12dB"))
+        t.assertFalse(drawnTextContains("12dBm"))
       end)
     end)
 

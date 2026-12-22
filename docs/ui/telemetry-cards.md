@@ -127,7 +127,7 @@ When receiver telemetry is active but an individual sensor is missing:
 - Example: `25 mW`, `100 mW`, `250 mW`
 - Update behavior: update when transmitter power changes
 - Visibility rules: show when telemetry is active and TX power telemetry is exposed
-- UI behavior: confirms active output power and dynamic power adjustments; a value of `0` or absent indicates no connection
+- UI behavior: confirms active output power and dynamic power adjustments; a value of `0` indicates no connection; a missing sensor does not, link quality decides instead
 
 ### 4.8 Flight Mode
 - Telemetry sensor: `FMODE`
@@ -237,7 +237,8 @@ Threshold evaluation determines the icon color state for each card.
 
 ### Connection / Link Quality
 
-    TPWR <= 0 or missing LQ telemetry → no active connection (gray)
+    TPWR <= 0, or TPWR and RQly both missing → no active connection (gray)
+    TPWR missing                      → ignored, RQly alone decides
     RQly < 60 %                       → CRITICAL (red)
     RQly < 80 %                       → WARNING (yellow)
     otherwise                         → OK (green)
