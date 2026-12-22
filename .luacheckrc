@@ -35,6 +35,8 @@ read_globals = {
   "crossfireTelemetryPush", "crossfireTelemetryPop",
   -- EdgeTX's substitute for require() -- see main.lua/telemetry/read.lua
   "loadScript",
+  -- FPVDASH2 demo (LVGL)
+  "lvgl", "getUsage", "TINSIZE", "LEFT", "CENTER", "RIGHT",
   -- Drawing API
   "lcd", "Bitmap",
   -- Color constants

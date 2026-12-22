@@ -1,0 +1,36 @@
+# FPVDASH 2 demo
+
+A look at a possible FPVDASH 2.0, built with EdgeTX's LVGL objects. It lives in `SCRIPTS/WIDGETS/FPVDASH2/`, apart from the current widget, and is not in the release zip.
+
+**All values are made up**, and the screen always says DEMO. Only the sticks are real: they follow the radio's gimbals. It reads no telemetry, sends nothing and changes no setting.
+
+## Options
+
+| Option | Values |
+|---|---|
+| `demoState` | Normal, Warning, No telemetry, Long names |
+| `stickMode` | Auto (the radio's setting), 1-4 |
+| `showPerf` | Shows CPU, frames per second and Lua memory in the header |
+
+It needs App Mode on 480x272, 480x320 or 800x480. Anywhere else it shows a message.
+
+## How it works
+
+`update()` builds the screen once. Each frame, `view.lua` turns the data into texts and colours, and EdgeTX calls the small functions inside the objects to pick up changes. The colour limits are the ones the current widget draws with. The ring is empty at 3.3 V per cell and full at 4.2 V.
+
+## Measured in the simulator
+
+EdgeTX 2.12.2 simulator, sticks moving all the time, 2026-12-22.
+
+| | Result |
+|---|---|
+| CPU, all three sizes | 5% of EdgeTX's Lua limit per frame |
+| Frames per second | 20 |
+| Lua memory, this demo | 63 KB |
+| Lua memory, current widget | 132 KB, including telemetry reading, which the demo doesn't have |
+
+- CPU is `getUsage()`: Lua instructions for `refresh()` plus all the functions inside the objects. It doesn't include the time EdgeTX takes to draw.
+- Memory is `collectgarbage("count")` after a full collection, 60 frames after start, minus the value before `create()`. It doesn't include the memory EdgeTX uses for the LVGL objects.
+- The memory `showPerf` displays is for all installed widgets together.
+
+Not tested: a real radio, and EdgeTX versions other than 2.12.2.

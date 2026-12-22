@@ -1,0 +1,130 @@
+-- FPVDASH 2.0 demo: new look built with EdgeTX's LVGL objects.
+--
+-- Every value on screen is made up (demo.lua), except the sticks, which
+-- follow the radio's own gimbals. It reads no telemetry, sends nothing
+-- and changes no setting. Not part of the release zip.
+
+local PARTS = { "header", "battery", "link", "sticks", "strips" }
+local STICK_SOURCES = { "rud", "ele", "thr", "ail" }
+
+local modules
+
+-- EdgeTX runs this file for every installed widget, used or not, so the
+-- rest is loaded only when the widget is placed on a screen.
+local function loadModules(path)
+  if modules then return modules end
+  path = path or "/WIDGETS/FPVDASH2/"
+  local function load(name)
+    local chunk, err = loadScript(path .. name .. ".lua")
+    if not chunk then error("FPVDASH2: " .. name .. ": " .. tostring(err)) end
+    return chunk()
+  end
+  local m = { ui = {} }
+  m.layout = load("layout")
+  m.theme = load("theme")
+  m.demo = load("demo")
+  m.view = load("view")
+  for i = 1, #PARTS do
+    m.ui[i] = load("ui/" .. PARTS[i])
+  end
+  modules = m
+  return m
+end
+
+-- Choice options count from 1: Auto, 1, 2, 3, 4. Anything else is Auto.
+local function resolveStickMode(option)
+  if type(option) == "number" and option >= 2 and option <= 5 then
+    return option - 1
+  end
+  local mode = getStickMode and getStickMode()
+  if type(mode) == "number" and mode >= 1 and mode <= 4 then return mode end
+  return 2
+end
+
+local function readSticks(sticks)
+  for i = 1, #STICK_SOURCES do
+    local name = STICK_SOURCES[i]
+    local value = getValue(name)
+    sticks[name] = type(value) == "number" and value or 0
+  end
+end
+
+local function updateView(widget)
+  local m = modules
+  readSticks(widget.sticks)
+  m.view.update(widget.view, m.demo.get(widget.demoState, getTime()), widget.sticks, widget.stickMode)
+end
+
+-- CPU is the share of EdgeTX's Lua limit used by the previous frame.
+local function updatePerf(widget)
+  local p = widget.perf
+  p.frames = p.frames + 1
+  p.peak = math.max(p.peak, getUsage())
+  local now = getTime()
+  local elapsed = now - p.since
+  if elapsed >= 100 then
+    p.text = string.format("CPU %d%%  %d fps  %d KB", p.peak,
+      math.floor(p.frames * 100 / elapsed + 0.5), math.floor(collectgarbage("count")))
+    p.frames, p.peak, p.since = 0, 0, now
+  end
+end
+
+local function create(zone, options, path)
+  loadModules(path)
+  return {
+    zone = zone,
+    options = options,
+    theme = modules.theme.create(),
+    view = modules.view.create(),
+    sticks = {},
+    perf = { text = "", frames = 0, peak = 0, since = getTime() },
+  }
+end
+
+-- Builds the screen once. After this only the functions inside the
+-- objects (text, color, pos...) are called, so nothing is rebuilt per frame.
+local function update(widget, options)
+  local m = modules
+  widget.options = options
+  widget.demoState = options.demoState
+  widget.stickMode = resolveStickMode(options.stickMode)
+  widget.layout = m.layout.compute(widget.zone.w, widget.zone.h)
+
+  lvgl.clear()
+  if not widget.layout then
+    lvgl.build(m.layout.unsupported(widget.zone, widget.theme))
+    return
+  end
+
+  updateView(widget)
+  local objects = m.theme.background(widget.theme, widget.layout.screen)
+  local ctx = {
+    draw = m.theme,
+    theme = widget.theme,
+    view = widget.view,
+    perf = options.showPerf == 1 and widget.perf or nil,
+  }
+  for i = 1, #PARTS do
+    m.ui[i].build(objects, widget.layout, ctx)
+  end
+  lvgl.build(objects)
+end
+
+local function refresh(widget)
+  if not widget.layout then return end
+  updateView(widget)
+  if widget.options.showPerf == 1 then updatePerf(widget) end
+end
+
+return {
+  name = "FPVDASH 2 Demo",
+  options = {
+    { "demoState", CHOICE or COMBO, 1, { "Normal", "Warning", "No telemetry", "Long names" } },
+    { "stickMode", CHOICE or COMBO, 1, { "Auto", "1", "2", "3", "4" } },
+    { "showPerf", BOOL, 0 },
+  },
+  create = create,
+  update = update,
+  refresh = refresh,
+  useLvgl = true,
+}

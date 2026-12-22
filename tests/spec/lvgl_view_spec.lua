@@ -1,0 +1,144 @@
+-- FPVDASH2 demo: what the screen says in each state.
+return function(t, _, paths)
+  local ui = dofile(paths.TESTS_DIR .. "lvgl_mock.lua")
+  local COLORS = { ok = 0x2DD4BF, warn = 0xF0B54D, bad = 0xF26464, track = 0x304454 }
+
+  local function run(o, fn)
+    o.w, o.h = o.w or 480, o.h or 320
+    ui.run(paths, o, fn)
+  end
+
+  local function shows(text)
+    for _, l in ipairs(ui.labels()) do
+      if l.text == text then return l end
+    end
+  end
+
+  local function litSegments()
+    local lit, color = 0, nil
+    for _, o in ipairs(ui.find("rectangle")) do
+      if type(o.color) == "function" and not o.size and o.color() ~= COLORS.track then
+        lit, color = lit + 1, o.color()
+      end
+    end
+    return lit, color
+  end
+
+  -- view.lua on its own, for exact limits.
+  local function view(data, mode)
+    local module = dofile(paths.ROOT_DIR .. "SCRIPTS/WIDGETS/FPVDASH2/view.lua")
+    local v = module.create()
+    data.timers = data.timers or {}
+    module.update(v, data, { ail = 0, ele = 0, thr = 0, rud = 0 }, mode or 2)
+    return v
+  end
+
+  t.describe("FPVDASH2 states", function()
+    t.it("says DEMO in every state, on every screen", function()
+      for _, s in ipairs({ { 480, 272 }, { 480, 320 }, { 800, 480 } }) do
+        for state = 1, 4 do
+          run({ w = s[1], h = s[2], state = state }, function() t.assertNotNil(shows("DEMO")) end)
+        end
+      end
+    end)
+
+    t.it("shows every value of today's widget", function()
+      run({ state = 1 }, function()
+        for _, text in ipairs({ "Demo Quad", "7.9V", "22 Dec  14:05", "CONNECTED", "3.85", "15.4V", "4S", "98%",
+          "-72dBm", "250Hz", "100mW", "12.3A", "640mAh", "12", "ACRO", "+8dB", "02:31", "01:02", "00:00", "3.5.3", "2.12.2" }) do
+          t.assertNotNil(shows(text), "missing: " .. text)
+        end
+      end)
+    end)
+
+    t.it("never says armed or disarmed", function()
+      for state = 1, 4 do
+        run({ state = state }, function()
+          for _, l in ipairs(ui.labels()) do t.assertNil(l.text:upper():find("ARMED", 1, true)) end
+        end)
+      end
+    end)
+
+    t.it("without telemetry, telemetry panels show no number, no ring and no bar", function()
+      run({ state = 3 }, function(app)
+        t.assertNotNil(shows("NO TELEMETRY"))
+        local l = app.instance.layout
+        for _, r in ipairs({ l.battery, l.link, l.strip1 }) do
+          for _, label in ipairs(ui.labels()) do
+            if label.x >= r.x and label.x < r.x + r.w and label.y >= r.y and label.y < r.y + r.h then
+              t.assertNil(label.text:find("%d"), "shows '" .. label.text .. "'")
+            end
+          end
+        end
+        t.assertEqual(litSegments(), 0)
+        t.assertEqual(ui.value(ui.find("arc")[1].opacity), 0)
+      end)
+    end)
+
+    t.it("warning state uses amber and red", function()
+      run({ state = 2 }, function()
+        local lit, color = litSegments()
+        t.assertEqual(lit, 5)
+        t.assertEqual(color, COLORS.bad)
+        t.assertEqual(ui.value(ui.find("arc")[1].color), COLORS.warn)
+        t.assertEqual(shows("6").color, COLORS.warn)
+      end)
+    end)
+
+    t.it("shortens a long model name with dots", function()
+      run({ state = 4 }, function()
+        local found
+        for _, l in ipairs(ui.labels()) do found = found or l.text:match("^Long Range.*%.%.%.$") end
+        t.assertNotNil(found)
+      end)
+    end)
+
+    t.it("timer 1 runs", function()
+      run({ state = 1 }, function(app)
+        ui.time = 500
+        app.widget.refresh(app.instance)
+        t.assertNotNil(shows("02:36"))
+      end)
+    end)
+  end)
+
+  t.describe("FPVDASH2 limits match today's widget", function()
+    t.it("battery per cell", function()
+      for _, c in ipairs({ { 4.2, "ok" }, { 3.71, "ok" }, { 3.7, "warn" }, { 3.51, "warn" }, { 3.5, "bad" }, { 0, "bad" } }) do
+        t.assertEqual(view({ connected = true, cellV = c[1] }).cellLevel, c[2], c[1] .. " V")
+      end
+    end)
+    t.it("link quality", function()
+      for _, c in ipairs({ { 80, "ok" }, { 79, "warn" }, { 60, "warn" }, { 59, "bad" }, { 0, "bad" } }) do
+        t.assertEqual(view({ connected = true, lq = c[1] }).lqLevel, c[2], c[1] .. " %")
+      end
+    end)
+    t.it("satellites, and N/A without GPS", function()
+      for _, c in ipairs({ { 8, "ok" }, { 7, "warn" }, { 5, "warn" }, { 4, "bad" } }) do
+        t.assertEqual(view({ connected = true, gps = true, sats = c[1] }).satsLevel, c[2], c[1] .. " satellites")
+      end
+      t.assertEqual(view({ connected = true }).sats, "N/A")
+    end)
+    t.it("a real zero is shown, a missing value is not turned into one", function()
+      local v = view({ connected = true, cellV = 0, lq = 0, current = 0 })
+      t.assertEqual(v.cellV, "0.00")
+      t.assertEqual(v.lq, "0%")
+      t.assertEqual(v.current, "0.0A")
+      t.assertEqual(v.packV, "--")
+    end)
+  end)
+
+  t.describe("FPVDASH2 ring", function()
+    t.it("never ends where it starts, so a full ring isn't drawn empty", function()
+      for _, volts in ipairs({ 3.3, 3.31, 3.75, 4.2, 4.35 }) do
+        run({ state = 1 }, function(app)
+          app.instance.view.cellFill = view({ connected = true, cellV = volts }).cellFill
+          local arc = ui.find("arc")[1]
+          local stop = arc.endAngle()
+          t.assertTrue(stop >= 0 and stop < 360)
+          t.assertEqual(arc.opacity() > 0, stop ~= 270, volts .. " V")
+        end)
+      end
+    end)
+  end)
+end
