@@ -65,19 +65,17 @@ return function(t, _, paths)
       t.it(s.w .. "x" .. s.h .. " bottom values are centred in equal spaces", function()
         for state = 1, #STATES do
           ui.run(paths, { w = s.w, h = s.h, state = state }, function(app)
-            for name, count in pairs({ strip1 = 4, strip2 = 3 }) do
-              local r = app.instance.layout[name]
-              local cellW = r.w / count
-              for cell = 0, count - 1 do
-                local first, last, found = s.w, 0, 0
-                for _, l in ipairs(ui.labels()) do
-                  if l.y >= r.y and l.y < r.y + r.h and math.floor((l.x + l.w / 2 - r.x) / cellW) == cell then
-                    first, last, found = math.min(first, l.x), math.max(last, l.x + l.w), found + 1
-                  end
+            local r = app.instance.layout.strip
+            local cellW = r.w / 5
+            for cell = 0, 4 do
+              local first, last, found = s.w, 0, 0
+              for _, l in ipairs(ui.labels()) do
+                if l.y >= r.y and l.y < r.y + r.h and math.floor((l.x + l.w / 2 - r.x) / cellW) == cell then
+                  first, last, found = math.min(first, l.x), math.max(last, l.x + l.w), found + 1
                 end
-                t.assertEqual(found, 2)
-                t.assertNear((first + last) / 2, r.x + (cell + 0.5) * cellW, 3, name .. " value " .. cell + 1)
               end
+              t.assertEqual(found, 2)
+              t.assertNear((first + last) / 2, r.x + (cell + 0.5) * cellW, 3, "value " .. cell + 1)
             end
           end)
         end
@@ -90,7 +88,7 @@ return function(t, _, paths)
           local l = app.instance.layout
           t.assertEqual(l.battery.y, l.link.y)
           t.assertTrue(l.battery.x + l.battery.w < l.link.x)
-          local order = { l.header, l.battery, l.sticks, l.strip1, l.strip2 }
+          local order = { l.header, l.battery, l.sticks, l.strip }
           for i = 2, #order do
             t.assertTrue(order[i - 1].y + order[i - 1].h < order[i].y, "panel " .. i .. " touches the one above")
           end

@@ -4,7 +4,7 @@
 -- follow the radio's own gimbals. It reads no telemetry, sends nothing
 -- and changes no setting. Not part of the release zip.
 
-local PARTS = { "header", "battery", "link", "sticks", "strips" }
+local PARTS = { "header", "battery", "link", "sticks", "strip" }
 local STICK_SOURCES = { "rud", "ele", "thr", "ail" }
 
 local modules
@@ -126,7 +126,7 @@ return {
     { "stickMode", CHOICE or COMBO, 1, { "Auto", "1", "2", "3", "4" } },
     { "showPerf", BOOL, 0 },
     { "gpsFormat", CHOICE or COMBO, 1, { "Degrees and minutes", "Military" } },
-    { "colors", CHOICE or COMBO, 1, { "Dark blue", "Black", "Light" } },
+    { "colors", CHOICE or COMBO, 1, { "Light", "Dark blue" } },
   },
   create = create,
   update = update,

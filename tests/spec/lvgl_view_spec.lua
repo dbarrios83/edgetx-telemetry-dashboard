@@ -58,10 +58,10 @@ return function(t, _, paths)
       end
     end)
 
-    t.it("shows every value of today's widget", function()
+    t.it("shows every flight value of today's widget", function()
       run({ state = 1 }, function()
         for _, text in ipairs({ "Demo Quad", "7.9V", "22 Dec  14:05", "CONNECTED", "3.85", "15.4V", "4S", "98%",
-          "-72dBm", "250Hz", "100mW", "12.3A", "640mAh", "12", "ACRO", "+8dB", "02:31", "01:02", "00:00", "3.5.3", "2.12.2" }) do
+          "-72dBm", "250Hz", "100mW", "12.3A", "640mAh", "12", "ACRO", "+8dB", "02:31", "01:02", "00:00" }) do
           t.assertNotNil(shows(text), "missing: " .. text)
         end
       end)
@@ -79,11 +79,12 @@ return function(t, _, paths)
       run({ state = 3 }, function(app)
         t.assertNotNil(shows("NO TELEMETRY"))
         local l = app.instance.layout
-        for _, r in ipairs({ l.battery, l.link, l.strip1 }) do
+        for _, r in ipairs({ l.battery, l.link, l.strip }) do
           for _, label in ipairs(ui.labels()) do
             if label.x >= r.x and label.x < r.x + r.w and label.y >= r.y and label.y < r.y + r.h then
-              -- EdgeTX's own version doesn't come from telemetry.
-              t.assertTrue(label.text == "2.12.2" or not label.text:find("%d"), "shows '" .. label.text .. "'")
+              -- Timers run on the radio, not on telemetry.
+              local timer = label.text:find("^TIMER %d$") or label.text:find("^%d%d:%d%d$")
+              t.assertTrue(timer or not label.text:find("%d"), "shows '" .. label.text .. "'")
             end
           end
         end
@@ -92,7 +93,7 @@ return function(t, _, paths)
       end)
     end)
 
-    for scheme, name in ipairs({ "dark blue", "black", "light" }) do
+    for scheme, name in ipairs({ "light", "dark blue" }) do
       t.it("warning state uses amber and red, " .. name, function()
         run({ state = 2, colors = scheme }, function()
           local lit, color = litSegments()
@@ -114,10 +115,10 @@ return function(t, _, paths)
       end)
     end
 
-    t.it("colours change with the setting; dark blue without one", function()
+    t.it("colours change with the setting; light without one, or with an unknown one", function()
       run({}, function(app)
-        t.assertEqual(COLORS.panel, 0x101C29)
-        for scheme, panel in ipairs({ 0x101C29, 0x000000, 0xFFFFFF }) do
+        t.assertEqual(COLORS.panel, 0xFFFFFF)
+        for scheme, panel in ipairs({ 0xFFFFFF, 0x101C29, 0xFFFFFF }) do
           app.options.colors = scheme
           app.widget.update(app.instance, app.options)
           t.assertEqual(app.instance.theme.colors.panel, panel)

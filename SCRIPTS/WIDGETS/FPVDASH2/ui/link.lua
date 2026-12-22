@@ -15,7 +15,6 @@ function M.build(out, layout, ctx)
   local captionY = top + big.h - small.h - math.floor(big.h / 6)
   d.label(out, big, x, top, lqW, function() return v.lq end, c.text)
   d.label(out, small, x + lqW + 4, captionY, w - lqW - 4, "LINK QUALITY", c.caption)
-  d.label(out, small, x + math.floor(w / 2), top + 2, w - math.floor(w / 2), "ELRS", c.caption, RIGHT)
 
   local valuesY = r.y + r.h - math.floor(pad / 4) - small.h - normal.h
   local barY = top + big.h + 2

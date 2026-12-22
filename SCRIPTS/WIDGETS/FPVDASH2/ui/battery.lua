@@ -9,7 +9,7 @@ function M.build(out, layout, ctx)
   local r, pad = layout.battery, layout.pad
   d.panel(out, th, r)
 
-  local radius = math.floor((r.h - 12) / 2)
+  local radius = math.min(math.floor((r.h - 12) / 2), math.floor(r.w * 0.185))
   local thickness = math.max(6, math.floor(radius / 6))
   local cx = r.x + pad + radius
   local cy = r.y + math.floor(r.h / 2)
