@@ -22,16 +22,16 @@ end
 
 function M.build(out, layout, ctx)
   local d, th, v = ctx.draw, ctx.theme, ctx.view
-  local c, small, normal = th.colors, th.fonts.small, th.fonts.normal
+  local c, caption, value = th.colors, th.fonts.caption, th.fonts.value
   local r, pad = layout.sticks, layout.pad
   d.panel(out, th, r)
 
   local size = r.h - 8 - r.h % 2 -- even, so the middle is a whole pixel
-  local rowY = r.y + math.floor((r.h - small.h - normal.h) / 2)
+  local rowY = r.y + math.floor((r.h - caption.h - value.h) / 2)
 
   -- Mirrored around the middle: position, box, satellites, box, position.
   local mid = r.x + math.floor(r.w / 2)
-  local half = math.floor(d.textWidth(small, "SATS") / 2) + 2
+  local half = math.floor(d.textWidth(caption, "SATS") / 2) + 2
   local offset = half + pad
   local boxX = { mid - offset - size, mid + offset }
   for side = 1, 2 do

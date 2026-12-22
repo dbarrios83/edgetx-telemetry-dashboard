@@ -31,7 +31,7 @@ function M.build(out, layout, ctx)
 
   local x = cx + radius + pad
   local w = r.x + r.w - 4 - x
-  local block = th.fonts.small.h + th.fonts.normal.h
+  local block = th.fonts.caption.h + th.fonts.value.h
   local gap = math.floor((r.h - 2 * block) / 3)
   -- The second column is wider: used mAh can have five digits.
   local col = math.floor(w * 0.38)

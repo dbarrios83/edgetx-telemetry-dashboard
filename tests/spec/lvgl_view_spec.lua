@@ -125,6 +125,21 @@ return function(t, _, paths)
       end)
     end)
 
+    t.it("text size changes with the setting; medium without one", function()
+      run({}, function(app)
+        local fonts = app.instance.theme.fonts
+        t.assertEqual(fonts.caption, fonts.tiny)
+        t.assertEqual(fonts.value, fonts.normal)
+        for size, names in ipairs({ { "small", "normal" }, { "tiny", "normal" }, { "tiny", "small" } }) do
+          app.options.textSize = size
+          app.widget.update(app.instance, app.options)
+          fonts = app.instance.theme.fonts
+          t.assertEqual(fonts.caption, fonts[names[1]])
+          t.assertEqual(fonts.value, fonts[names[2]])
+        end
+      end)
+    end)
+
     t.it("shortens a long model name with dots", function()
       run({ state = 4 }, function()
         local found

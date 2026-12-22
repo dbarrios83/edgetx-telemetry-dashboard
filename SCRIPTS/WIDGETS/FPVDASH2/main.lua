@@ -90,7 +90,7 @@ local function update(widget, options)
   widget.demoState = options.demoState
   widget.stickMode = resolveStickMode(options.stickMode)
   widget.view.degrees = options.gpsFormat ~= 2
-  widget.theme = m.theme.create(options.colors)
+  widget.theme = m.theme.create(options.colors, options.textSize)
   widget.layout = m.layout.compute(widget.zone.w, widget.zone.h)
 
   lvgl.clear()
@@ -127,6 +127,7 @@ return {
     { "showPerf", BOOL, 0 },
     { "gpsFormat", CHOICE or COMBO, 1, { "Degrees and minutes", "Military" } },
     { "colors", CHOICE or COMBO, 1, { "Light", "Dark blue" } },
+    { "textSize", CHOICE or COMBO, 2, { "Large", "Medium", "Small" } },
   },
   create = create,
   update = update,

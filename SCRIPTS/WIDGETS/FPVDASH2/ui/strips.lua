@@ -5,40 +5,40 @@ local M = {}
 
 local function strip(out, ctx, r, items)
   local d, th = ctx.draw, ctx.theme
-  local c, small, normal = th.colors, th.fonts.small, th.fonts.normal
+  local c, caption, big = th.colors, th.fonts.caption, th.fonts.value
   d.panel(out, th, r)
 
   -- Caption above the value where there is room, else beside it.
-  local stacked = r.h >= small.h + normal.h
+  local stacked = r.h >= caption.h + big.h
   for i = 1, #items do
     local item = items[i]
     local x = r.x + math.floor((i - 1) * r.w / #items)
     local w = r.x + math.floor(i * r.w / #items) - x
     if stacked then
-      d.metric(out, th, x, r.y + math.floor((r.h - small.h - normal.h) / 2), w, item.name, item.text, nil, CENTER)
+      d.metric(out, th, x, r.y + math.floor((r.h - caption.h - big.h) / 2), w, item.name, item.text, nil, CENTER)
     else
       -- Caption and value are centred together, so they move when the
       -- value gets longer or shorter. Measured only when it changes. A
       -- very long value (a flight mode name) drops one size to fit.
-      local nameW = d.textWidth(small, item.name) + 4
+      local nameW = d.textWidth(caption, item.name) + 4
       local shown, left, font
       local function measure()
         local text = item.text()
         if text ~= shown then
-          shown, font = text, normal
-          local textW = d.textWidth(normal, text)
+          shown, font = text, big
+          local textW = d.textWidth(big, text)
           if nameW + textW > w - 6 then
-            font, textW = small, d.textWidth(small, text)
+            font, textW = caption, d.textWidth(caption, text)
           end
           left = x + math.max(2, math.floor((w - nameW - textW) / 2))
         end
       end
-      local nameY = r.y + math.floor((r.h - small.h) / 2)
-      d.label(out, small, x, nameY, nameW, item.name, c.caption).pos = function()
+      local nameY = r.y + math.floor((r.h - caption.h) / 2)
+      d.label(out, caption, x, nameY, nameW, item.name, c.caption).pos = function()
         measure()
         return left, nameY
       end
-      local value = d.label(out, normal, x + nameW, r.y, w - nameW - 2, item.text, c.text)
+      local value = d.label(out, big, x + nameW, r.y, w - nameW - 2, item.text, c.text)
       value.pos = function()
         measure()
         return left + nameW, r.y + math.floor((r.h - font.h) / 2)

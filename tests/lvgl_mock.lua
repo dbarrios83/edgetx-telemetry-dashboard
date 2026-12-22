@@ -67,7 +67,7 @@ function M.run(paths, o, fn)
     local root = paths.ROOT_DIR .. "SCRIPTS/WIDGETS/FPVDASH2/"
     local widget = assert(loadfile(root .. "main.lua"))()
     local options = { demoState = o.state or 1, stickMode = o.stickMode or 1, showPerf = o.showPerf or 0,
-      gpsFormat = o.gpsFormat or 1, colors = o.colors }
+      gpsFormat = o.gpsFormat or 1, colors = o.colors, textSize = o.textSize }
     local app = { widget = widget, sticks = sticks, options = options }
     app.instance = widget.create({ x = 0, y = 0, w = o.w, h = o.h }, options, root)
     widget.update(app.instance, options)

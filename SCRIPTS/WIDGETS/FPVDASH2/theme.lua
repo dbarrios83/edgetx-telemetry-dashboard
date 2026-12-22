@@ -14,8 +14,15 @@ local SCHEMES = {
   },
 }
 
--- Anything but a known scheme number is light.
-function M.create(scheme)
+-- In the order of the "textSize" option: fonts for captions and values.
+local TEXT_SIZES = {
+  { caption = "small", value = "normal" }, -- Large
+  { caption = "tiny", value = "normal" }, -- Medium
+  { caption = "tiny", value = "small" }, -- Small
+}
+
+-- Anything but a known scheme number is light, and a known size medium.
+function M.create(scheme, textSize)
   local colors = {}
   for name, rgb in pairs(SCHEMES[scheme] or SCHEMES[1]) do
     colors[name] = lcd.RGB(rgb)
@@ -27,6 +34,9 @@ function M.create(scheme)
     local _, h = lcd.sizeText("0", flag)
     fonts[name] = { flag = flag, h = h }
   end
+
+  local size = TEXT_SIZES[textSize] or TEXT_SIZES[2]
+  fonts.caption, fonts.value = fonts[size.caption], fonts[size.value]
 
   return { colors = colors, fonts = fonts }
 end
@@ -50,9 +60,9 @@ end
 
 -- Caption with its value underneath.
 function M.metric(out, theme, x, y, w, caption, text, color, align)
-  local small, normal = theme.fonts.small, theme.fonts.normal
-  return M.label(out, small, x, y, w, caption, theme.colors.caption, align),
-    M.label(out, normal, x, y + small.h, w, text, color or theme.colors.text, align)
+  local top, bottom = theme.fonts.caption, theme.fonts.value
+  return M.label(out, top, x, y, w, caption, theme.colors.caption, align),
+    M.label(out, bottom, x, y + top.h, w, text, color or theme.colors.text, align)
 end
 
 function M.textWidth(font, text)
