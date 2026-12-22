@@ -30,12 +30,10 @@ local function strip(out, ctx, r, pad, items)
 end
 
 function M.build(out, layout, ctx)
-  local v, c = ctx.view, ctx.theme.colors
+  local v = ctx.view
   strip(out, ctx, layout.strip1, layout.pad, {
     { name = "CURRENT", share = 22, text = function() return v.current end },
     { name = "USED", share = 23, text = function() return v.used end },
-    { name = "SATS", share = 13, text = function() return v.sats end,
-      color = function() return v.satsLevel == "none" and c.text or c[v.satsLevel] end },
     { name = "MODE", share = 25, text = function() return v.mode end },
     { name = "SNR", share = 16, text = function() return v.snr end },
   })

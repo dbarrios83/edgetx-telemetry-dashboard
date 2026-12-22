@@ -7,7 +7,7 @@ local NORMAL = {
   connected = true,
   cellV = 3.85, cells = 4, packV = 15.4,
   lq = 98, rssi = -72, rate = 250, power = 100,
-  current = 12.3, used = 640, gps = true, sats = 12, mode = "ACRO", snr = 8,
+  current = 12.3, used = 640, gps = true, sats = 12, lat = 45.8326, lon = 6.8652, mode = "ACRO", snr = 8,
   timers = { 151, 62, 0 },
   elrs = "3.5.3", edgetx = "2.12.2",
 }
@@ -18,7 +18,7 @@ local WARNING = {
   connected = true,
   cellV = 3.58, cells = 4, packV = 14.3,
   lq = 45, rssi = -104, rate = 250, power = 500,
-  current = 38.6, used = 1180, gps = true, sats = 6, mode = "ANGL", snr = -6,
+  current = 38.6, used = 1180, gps = true, sats = 6, lat = 45.8301, lon = 6.8597, mode = "ANGL", snr = -6,
   timers = { 284, 195, 0 },
   elrs = "3.5.3", edgetx = "2.12.2",
 }
@@ -35,12 +35,17 @@ local LONG = {
   connected = true,
   cellV = 4.2, cells = 12, packV = 50.4,
   lq = 100, rssi = -108, rate = 1000, power = 1000,
-  current = 148.8, used = 10450, gps = true, sats = 28, mode = "Freestyle1", snr = -12,
+  current = 148.8, used = 10450, gps = true, sats = 28, lat = -48.8768, lon = -123.3933, mode = "Freestyle1", snr = -12,
   timers = { 5999, 5999, 5999 },
   elrs = "3.5.10", edgetx = "2.12.10",
 }
 
-local STATES = { NORMAL, WARNING, NO_TELEMETRY, LONG }
+-- A quad without GPS: the satellite and position texts disappear.
+local NO_GPS = {}
+for k, v in pairs(NORMAL) do NO_GPS[k] = v end
+NO_GPS.gps, NO_GPS.sats, NO_GPS.lat, NO_GPS.lon = false, nil, nil, nil
+
+local STATES = { NORMAL, WARNING, NO_TELEMETRY, LONG, NO_GPS }
 M.STATES = STATES
 
 local running = {}

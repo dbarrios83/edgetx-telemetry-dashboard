@@ -2,14 +2,16 @@
 return function(t, _, paths)
   local ui = dofile(paths.TESTS_DIR .. "lvgl_mock.lua")
   local SCREENS = { { w = 480, h = 272 }, { w = 480, h = 320 }, { w = 800, h = 480 } }
-  local STATES = { "normal", "warning", "no telemetry", "long names" }
+  local STATES = { "normal", "warning", "no telemetry", "long names", "no gps" }
 
   local function eachScreen(fn)
     for _, s in ipairs(SCREENS) do
       for state, name in ipairs(STATES) do
-        t.it(s.w .. "x" .. s.h .. " " .. name, function()
-          ui.run(paths, { w = s.w, h = s.h, state = state, showPerf = 0 }, function(app) fn(s, app) end)
-        end)
+        for gpsFormat, format in ipairs({ "military", "degrees" }) do
+          t.it(s.w .. "x" .. s.h .. " " .. name .. ", " .. format, function()
+            ui.run(paths, { w = s.w, h = s.h, state = state, gpsFormat = gpsFormat }, function(app) fn(s, app) end)
+          end)
+        end
       end
     end
   end

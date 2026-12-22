@@ -23,6 +23,7 @@ local function loadModules(path)
   m.layout = load("layout")
   m.theme = load("theme")
   m.demo = load("demo")
+  m.mgrs = load("mgrs")
   m.view = load("view")
   for i = 1, #PARTS do
     m.ui[i] = load("ui/" .. PARTS[i])
@@ -53,6 +54,7 @@ local function updateView(widget)
   local m = modules
   readSticks(widget.sticks)
   m.view.update(widget.view, m.demo.get(widget.demoState, getTime()), widget.sticks, widget.stickMode)
+  m.view.updateGps(widget.view, m.mgrs)
 end
 
 -- CPU is the share of EdgeTX's Lua limit used by the previous frame.
@@ -88,6 +90,7 @@ local function update(widget, options)
   widget.options = options
   widget.demoState = options.demoState
   widget.stickMode = resolveStickMode(options.stickMode)
+  widget.view.degrees = options.gpsFormat == 2
   widget.layout = m.layout.compute(widget.zone.w, widget.zone.h)
 
   lvgl.clear()
@@ -119,9 +122,10 @@ end
 return {
   name = "FPVDASH 2 Demo",
   options = {
-    { "demoState", CHOICE or COMBO, 1, { "Normal", "Warning", "No telemetry", "Long names" } },
+    { "demoState", CHOICE or COMBO, 1, { "Normal", "Warning", "No telemetry", "Long names", "No GPS" } },
     { "stickMode", CHOICE or COMBO, 1, { "Auto", "1", "2", "3", "4" } },
     { "showPerf", BOOL, 0 },
+    { "gpsFormat", CHOICE or COMBO, 1, { "Military", "Degrees and minutes" } },
   },
   create = create,
   update = update,

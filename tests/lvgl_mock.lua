@@ -13,10 +13,10 @@ local PROPERTIES = {
   vline = COMMON .. "rounded dashGap dashWidth",
 }
 
--- Height, and width per character of "CONNECTED", from the 2.12.2 simulator.
+-- Height, width per letter (from "CONNECTED") and per digit, from the 2.12.2 simulator.
 local FONTS = {
-  [480] = { [1] = { 12, 5.7 }, [2] = { 17, 8.3 }, [3] = { 20, 10.3 }, [4] = { 29, 15.6 }, [5] = { 40, 20.8 } },
-  [800] = { [1] = { 17, 7.9 }, [2] = { 23, 11.6 }, [3] = { 27, 14.2 }, [4] = { 42, 21.6 }, [5] = { 55, 28.4 } },
+  [480] = { [1] = { 12, 5.7, 5 }, [2] = { 17, 8.3, 7 }, [3] = { 20, 10.3, 9 }, [4] = { 29, 15.6, 14 }, [5] = { 40, 20.8, 18 } },
+  [800] = { [1] = { 17, 7.9, 7 }, [2] = { 23, 11.6, 10 }, [3] = { 27, 14.2, 13 }, [4] = { 42, 21.6, 19 }, [5] = { 55, 28.4, 25 } },
 }
 
 local GLOBALS = { "lvgl", "lcd", "TINSIZE", "SMLSIZE", "BOLD", "MIDSIZE", "DBLSIZE", "LEFT", "CENTER", "RIGHT",
@@ -37,7 +37,10 @@ end
 
 function M.textSize(text, font)
   local f = M.fonts[font]
-  return math.ceil(#text * f[2]), f[1]
+  text = text:gsub("°", "'")
+  local _, digits = text:gsub("%d", "")
+  local _, thin = text:gsub("[%.:']", "")
+  return math.ceil(digits * f[3] + thin * f[3] * 0.6 + (#text - digits - thin) * f[2]), f[1]
 end
 
 -- Starts the widget and runs fn(app). Options: w, h, state, stickMode
@@ -63,7 +66,8 @@ function M.run(paths, o, fn)
   local ok, err = pcall(function()
     local root = paths.ROOT_DIR .. "SCRIPTS/WIDGETS/FPVDASH2/"
     local widget = assert(loadfile(root .. "main.lua"))()
-    local options = { demoState = o.state or 1, stickMode = o.stickMode or 1, showPerf = o.showPerf or 0 }
+    local options = { demoState = o.state or 1, stickMode = o.stickMode or 1, showPerf = o.showPerf or 0,
+      gpsFormat = o.gpsFormat or 1 }
     local app = { widget = widget, sticks = sticks, options = options }
     app.instance = widget.create({ x = 0, y = 0, w = o.w, h = o.h }, options, root)
     widget.update(app.instance, options)
@@ -83,7 +87,7 @@ end
 function M.labels()
   local out = {}
   for _, o in ipairs(M.objects) do
-    if o.type == "label" then
+    if o.type == "label" and (not o.visible or o.visible()) then
       local text = value(o.text)
       local w, h = M.textSize(text, o.font)
       local x = o.x

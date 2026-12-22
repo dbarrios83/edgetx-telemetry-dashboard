@@ -36,7 +36,7 @@ return function(t, _, paths)
   t.describe("FPVDASH2 states", function()
     t.it("says DEMO in every state, on every screen", function()
       for _, s in ipairs({ { 480, 272 }, { 480, 320 }, { 800, 480 } }) do
-        for state = 1, 4 do
+        for state = 1, 5 do
           run({ w = s[1], h = s[2], state = state }, function() t.assertNotNil(shows("DEMO")) end)
         end
       end
@@ -52,7 +52,7 @@ return function(t, _, paths)
     end)
 
     t.it("never says armed or disarmed", function()
-      for state = 1, 4 do
+      for state = 1, 5 do
         run({ state = state }, function()
           for _, l in ipairs(ui.labels()) do t.assertNil(l.text:upper():find("ARMED", 1, true)) end
         end)
@@ -113,11 +113,10 @@ return function(t, _, paths)
         t.assertEqual(view({ connected = true, lq = c[1] }).lqLevel, c[2], c[1] .. " %")
       end
     end)
-    t.it("satellites, and N/A without GPS", function()
+    t.it("satellites", function()
       for _, c in ipairs({ { 8, "ok" }, { 7, "warn" }, { 5, "warn" }, { 4, "bad" } }) do
         t.assertEqual(view({ connected = true, gps = true, sats = c[1] }).satsLevel, c[2], c[1] .. " satellites")
       end
-      t.assertEqual(view({ connected = true }).sats, "N/A")
     end)
     t.it("a real zero is shown, a missing value is not turned into one", function()
       local v = view({ connected = true, cellV = 0, lq = 0, current = 0 })
@@ -125,6 +124,66 @@ return function(t, _, paths)
       t.assertEqual(v.lq, "0%")
       t.assertEqual(v.current, "0.0A")
       t.assertEqual(v.packV, "--")
+    end)
+  end)
+
+  t.describe("FPVDASH2 GPS", function()
+    t.it("shows satellites and the military grid", function()
+      run({ state = 1 }, function()
+        for _, text in ipairs({ "SATS", "12", "MGRS", "32T LR", "3420", "7766" }) do
+          t.assertNotNil(shows(text), "missing: " .. text)
+        end
+      end)
+    end)
+    t.it("shows degrees and minutes when chosen", function()
+      run({ state = 4, gpsFormat = 2 }, function()
+        for _, text in ipairs({ "LAT S", "48°52.61'", "LON W", "123°23.60'" }) do
+          t.assertNotNil(shows(text), "missing: " .. text)
+        end
+        t.assertNil(shows("MGRS"))
+      end)
+    end)
+    t.it("disappears on a quad without GPS", function()
+      for format = 1, 2 do
+        run({ state = 5, gpsFormat = format }, function()
+          for _, text in ipairs({ "SATS", "MGRS", "LAT", "LON" }) do t.assertNil(shows(text)) end
+          t.assertNotNil(shows("CONNECTED"))
+        end)
+      end
+    end)
+    t.it("shows no position without telemetry", function()
+      for format = 1, 2 do
+        run({ state = 3, gpsFormat = format }, function(app)
+          t.assertEqual(app.instance.view.grid[1], "--")
+          t.assertEqual(app.instance.view.latText, "--")
+          t.assertEqual(shows("SATS") ~= nil, true)
+        end)
+      end
+    end)
+    t.it("treats 0, 0 as no position yet", function()
+      t.assertNil(view({ connected = true, gps = true, lat = 0, lon = 0 }).lat)
+    end)
+    t.it("carries 60 minutes into the next degree", function()
+      local module = dofile(paths.ROOT_DIR .. "SCRIPTS/WIDGETS/FPVDASH2/view.lua")
+      t.assertEqual(module.degreesMinutes(9.99999), "10°00.00'")
+      t.assertEqual(module.degreesMinutes(-0.5), "0°30.00'")
+    end)
+    -- Expected values from the "mgrs" Python library (GEOTRANS).
+    t.it("military grid matches a reference converter", function()
+      local mgrs = dofile(paths.ROOT_DIR .. "SCRIPTS/WIDGETS/FPVDASH2/mgrs.lua")
+      for _, c in ipairs({
+        { 45.8326, 6.8652, "32T LR 3420 7766" },
+        { 37.7, -122.5, "10S EG 4407 7264" },
+        { -33.8568, 151.2153, "56H LH 3490 5228" },
+        { 60.39, 5.32, "32V KN 9723 0051" },
+        { 78.22, 15.65, "33X WG 1481 8300" },
+        { 0.5, -0.5, "30N YF 7826 5531" },
+      }) do
+        local a, e, n = mgrs.convert(c[1], c[2])
+        t.assertEqual(a .. " " .. e .. " " .. n, c[3])
+      end
+      t.assertNil(mgrs.convert(nil, nil))
+      t.assertNil(mgrs.convert(89, 0))
     end)
   end)
 

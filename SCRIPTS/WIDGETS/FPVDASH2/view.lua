@@ -66,8 +66,27 @@ function M.axes(mode)
     ailRight and "ail" or "rud", eleRight and "ele" or "thr"
 end
 
+-- Degrees and minutes, to 0.01 minute (about 18 metres).
+function M.degreesMinutes(value)
+  if not value then return NO_DATA end
+  local hundredths = round(math.abs(value) * 6000)
+  local minutes = hundredths % 6000
+  return string.format("%d°%02d.%02d'", math.floor(hundredths / 6000), math.floor(minutes / 100), minutes % 100)
+end
+
+-- Converts only when the position changes.
+function M.updateGps(v, mgrs)
+  if v.shownLat == v.lat and v.shownLon == v.lon and v.latText then return end
+  v.shownLat, v.shownLon = v.lat, v.lon
+  v.latName = v.lat and (v.lat < 0 and "LAT S" or "LAT N") or "LAT"
+  v.lonName = v.lon and (v.lon < 0 and "LON W" or "LON E") or "LON"
+  v.latText, v.lonText = M.degreesMinutes(v.lat), M.degreesMinutes(v.lon)
+  local square, easting, northing = mgrs.convert(v.lat, v.lon)
+  v.grid[1], v.grid[2], v.grid[3] = square or NO_DATA, easting or "", northing or ""
+end
+
 function M.create()
-  return { segmentCount = SEGMENTS, timers = {}, axis = {}, percent = {}, percentText = {} }
+  return { grid = { NO_DATA, "", "" }, segmentCount = SEGMENTS, timers = {}, axis = {}, percent = {}, percentText = {} }
 end
 
 function M.update(v, data, sticks, stickMode)
@@ -99,11 +118,12 @@ function M.update(v, data, sticks, stickMode)
 
   v.current = decimal(t.current, "%.1fA")
   v.used = whole(t.used, "mAh")
-  if on and not t.gps then
-    v.sats, v.satsLevel = "N/A", "none"
-  else
-    v.sats, v.satsLevel = whole(t.sats, ""), level(t.sats, 8, 5)
-  end
+  -- Only a connected quad can be known to have no GPS.
+  v.showGps = not on or t.gps == true
+  v.sats, v.satsLevel = whole(t.sats, ""), level(t.sats, 8, 5)
+  -- 0, 0 is what a GPS sends before it has a position.
+  local fixed = t.lat and t.lon and (t.lat ~= 0 or t.lon ~= 0)
+  v.lat, v.lon = fixed and t.lat or nil, fixed and t.lon or nil
   v.mode = t.mode or NO_DATA
   v.snr = signed(t.snr, "dB")
 
