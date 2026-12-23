@@ -29,6 +29,13 @@ local function readRadioVoltage()
   end
 end
 
+-- Some radios run on one cell, most on two. The range is in the radio's settings.
+local function hasOneCell()
+  local settings = getGeneralSettings and getGeneralSettings()
+  local full = settings and settings.battMax
+  return type(full) == "number" and full > 0 and full < 5
+end
+
 local function readEdgeTxVersion()
   if not getVersion then return nil end
   local _, _, major, minor, revision = getVersion()
@@ -58,8 +65,8 @@ end
 -- Only follows the connection, so that another quad or pack is noticed while
 -- the values aren't shown. Leaves the ELRS module alone: its answers may be
 -- for another script, such as the ELRS tool.
-function M.track(live)
-  live.read.snapshot(live.session, live.elrs.getMajorVersion(live.elrsState))
+function M.track(live, time)
+  live.read.snapshot(live.session, live.elrs.getMajorVersion(live.elrsState), time)
 end
 
 function M.get(live, time)
@@ -70,11 +77,12 @@ function M.get(live, time)
   if not live.nextSlow or time >= live.nextSlow then
     live.nextSlow = time + 100
     data.model, data.clock, data.radioV = readModelName(), readClock(), readRadioVoltage()
+    data.radioOneCell = hasOneCell()
     data.elrs = elrs.versionMajor
       and string.format("%d.%d.%d", elrs.versionMajor, elrs.versionMinor, elrs.versionRevision) or nil
   end
 
-  local s = live.read.snapshot(live.session, live.elrs.getMajorVersion(elrs))
+  local s = live.read.snapshot(live.session, live.elrs.getMajorVersion(elrs), time)
   local has = s.available
   data.connected = s.connected
   data.packV = has.battery and s.battery or nil

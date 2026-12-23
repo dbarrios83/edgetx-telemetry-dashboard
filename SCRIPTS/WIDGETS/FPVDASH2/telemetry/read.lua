@@ -17,12 +17,17 @@ local batteryModule = ...
 -- frame counter it governs are per-session (see M.init()).
 local RESCAN_INTERVAL = 90
 
+-- After a link lost for less than this (in 10 ms steps) it's taken to be the
+-- same pack. Counting the cells of a drained pack again would give one too
+-- few, and show it as full.
+local SAME_PACK_TIME = 1000
+
 -- Preferred ELRS/CRSF names first, generic fallbacks after.
 -- NOTE: "RSSI" intentionally omitted from rssi field to avoid
 -- reading EdgeTX's internal radio RSSI instead of telemetry RSSI.
 local FIELD_SENSORS = {
   battery       = { "VFAS", "RxBt", "Bat", "BATT", "A4" },
-  rssi          = { "1RSS", "2RSS", "TRSS" },
+  rssi          = { "1RSS", "2RSS" }, -- not TRSS: that is the downlink
   linkQuality   = { "RQly", "LQ" },
   downlink      = { "TQly" },
   packetRate    = { "RFMD" },
@@ -154,6 +159,8 @@ function M.init()
     sourceIdCache = {},
     frameCount = 0,
     batterySensor = nil, -- see readBattery()
+    batteryId = nil,
+    lostAt = nil,
     snapshot = newSnapshot(),
     batteryState = batteryModule and batteryModule.init() or nil,
   }
@@ -171,13 +178,11 @@ local function validValue(v)
   return true
 end
 
--- Clear a session's negative-cache entries so late-discovered sensors are
--- retried.
-local function clearNegativeCache(session)
-  for k, v in pairs(session.sourceIdCache) do
-    if v == false then
-      session.sourceIdCache[k] = nil
-    end
+-- Forget the pack: the next one may be another quad's.
+local function forgetPack(session)
+  session.batterySensor, session.batteryId = nil, nil
+  if batteryModule and session.batteryState then
+    batteryModule.reset(session.batteryState)
   end
 end
 
@@ -231,7 +236,7 @@ local function readFirst(session, names, last)
     if id ~= false then
       local value = readCurrent(id)
       if validValue(value) then
-        return value, i
+        return value, i, id
       end
     end
   end
@@ -243,12 +248,14 @@ end
 -- RxBt is the receiver's own 5 V supply on some quads. So once one has
 -- reported, a later one never takes its place until the link is lost.
 local function readBattery(session)
-  local value, place = readFirst(session, FIELD_SENSORS.battery, session.batterySensor)
-  if place and session.batterySensor and place ~= session.batterySensor and batteryModule then
-    -- The cells were counted from the other sensor.
-    batteryModule.reset(session.batteryState)
+  local value, place, id = readFirst(session, FIELD_SENSORS.battery, session.batterySensor)
+  if place then
+    if session.batteryId and id ~= session.batteryId then
+      -- The cells were counted from the other sensor.
+      forgetPack(session)
+    end
+    session.batterySensor, session.batteryId = place, id
   end
-  session.batterySensor = place or session.batterySensor
   return value
 end
 
@@ -465,8 +472,6 @@ local function updateConnectionFlag(session)
   snapshot.connected = hasStreamingTelemetry or hasLQ or hasTxPower or hasPacketRate
 
   if not snapshot.connected then
-    -- The next connection may be another quad, with other sensors.
-    session.batterySensor = nil
     -- Prevent stale/invalid values from being rendered while disconnected.
     snapshot.packetRate = 0
     snapshot.available.packetRate = false
@@ -480,11 +485,17 @@ end
 -- main.lua. Selects which RFMD rate table to decode packet rate with;
 -- omitted or unrecognized versions leave packetRate unavailable rather
 -- than guessing.
-function M.snapshot(session, elrsMajorVersion)
+-- time (optional): getTime(). Without it every lost link forgets the pack.
+function M.snapshot(session, elrsMajorVersion, time)
+  if time and session.lostAt and time - session.lostAt >= SAME_PACK_TIME then
+    forgetPack(session)
+  end
   session.frameCount = session.frameCount + 1
   if session.frameCount >= RESCAN_INTERVAL then
     session.frameCount = 0
-    clearNegativeCache(session)
+    -- Finds late sensors, and sensors that got another ID because they were
+    -- deleted and discovered again.
+    session.sourceIdCache = {}
   end
 
   assignNumeric(session, "battery")
@@ -511,6 +522,14 @@ function M.snapshot(session, elrsMajorVersion)
   updateConnectionFlag(session)
 
   local snapshot = session.snapshot
+  if snapshot.connected then
+    session.lostAt = nil
+  else
+    session.lostAt = session.lostAt or time
+    if not time or time - session.lostAt >= SAME_PACK_TIME then
+      forgetPack(session)
+    end
+  end
 
   if batteryModule and session.batteryState then
     if snapshot.connected then
@@ -524,9 +543,6 @@ function M.snapshot(session, elrsMajorVersion)
       snapshot.batteryCells = cells
       snapshot.batteryCellVoltage = cellVoltage
     else
-      -- A new connection may be a different pack; do not carry a stale
-      -- latched cell count across a disconnect.
-      batteryModule.reset(session.batteryState)
       snapshot.batteryCells = nil
       snapshot.batteryCellVoltage = nil
     end

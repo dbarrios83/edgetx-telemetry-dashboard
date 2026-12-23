@@ -57,10 +57,11 @@ end
 local function updateView(widget)
   local m = modules
   readSticks(widget.sticks)
+  widget.stickMode = resolveStickMode(widget.options.stickMode)
   local time = getTime()
   local data
   if widget.demoState then
-    m.live.track(widget.live)
+    m.live.track(widget.live, time)
     data = m.demo.get(widget.demoState, time)
   else
     data = m.live.get(widget.live, time)
@@ -104,7 +105,6 @@ local function update(widget, options)
   -- never show by accident.
   local demo = type(options.demoState) == "number" and options.demoState - 1 or 0
   widget.demoState = demo >= 1 and demo <= #m.demo.STATES and demo or nil
-  widget.stickMode = resolveStickMode(options.stickMode)
   widget.view.degrees = options.gpsFormat ~= 2
   local palette = options.colors == m.theme.RADIO and m.radioTheme.read() or nil
   widget.radioKey = palette and palette.key
@@ -168,7 +168,7 @@ end
 
 -- EdgeTX calls this while the widget isn't on the screen.
 local function background(widget)
-  modules.live.track(widget.live)
+  modules.live.track(widget.live, getTime())
 end
 
 return {

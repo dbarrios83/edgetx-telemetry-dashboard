@@ -98,8 +98,10 @@ function M.update(v, data, sticks, stickMode)
   v.model = data.model
   v.clock = data.clock
   v.radioV = decimal(data.radioV, "%.1fV")
-  v.radioLevel = level(data.radioV, 7.5, 7.1)
-  v.radioFill = data.radioV and clamp((data.radioV - 6.6) / (8.4 - 6.6), 0, 1) or 0
+  -- The limits are for a radio with two cells.
+  local radioV = data.radioV and data.radioV * (data.radioOneCell and 2 or 1)
+  v.radioLevel = level(radioV, 7.5, 7.1)
+  v.radioFill = radioV and clamp((radioV - 6.6) / (8.4 - 6.6), 0, 1) or 0
   v.status = on and "CONNECTED" or "NO TELEMETRY"
   v.statusLevel = on and "ok" or "none"
 

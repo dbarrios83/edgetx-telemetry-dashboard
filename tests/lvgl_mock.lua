@@ -15,7 +15,7 @@ local PROPERTIES = {
 
 local GLOBALS = { "lvgl", "lcd", "TINSIZE", "SMLSIZE", "BOLD", "MIDSIZE", "DBLSIZE", "LEFT", "CENTER", "RIGHT",
   "BOOL", "CHOICE", "getValue", "getTime", "getStickMode", "getUsage", "loadScript",
-  "getFieldInfo", "getSourceValue", "getRSSI", "getDateTime", "model", "getVersion", "getFlightMode",
+  "getFieldInfo", "getSourceValue", "getRSSI", "getDateTime", "model", "getVersion", "getFlightMode", "getGeneralSettings",
   "crossfireTelemetryPop", "crossfireTelemetryPush",
   "COLOR_THEME_PRIMARY2", "COLOR_THEME_SECONDARY1", "COLOR_THEME_SECONDARY2", "COLOR_THEME_SECONDARY3", "COLOR_THEME_FOCUS" }
 
@@ -49,7 +49,8 @@ end
 -- Starts the widget and runs fn(app). Options: w, h, state, stickMode
 -- (option value), radioMode, sticks. state is a demo state, or "off" for
 -- the real values, taken from o.radio: sensors, old (names that stopped
--- sending), flightMode (the radio's own), streaming, elrs (version numbers), model, timers, volts.
+-- sending), flightMode (the radio's own), streaming, elrs (version numbers), model, timers, volts, fullVolts
+-- (the radio's own battery when full).
 -- radioTheme: the EdgeTX theme's colours by name.
 function M.run(paths, o, fn)
   local saved = {}
@@ -101,6 +102,7 @@ function M.run(paths, o, fn)
     return 0x29, { 0xEA, 0xEE, 0x54, 0x58, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, e[1], e[2], e[3] }
   end)
   set("crossfireTelemetryPush", function(command) M.sent[#M.sent + 1] = command return true end)
+  set("getGeneralSettings", function() return { battMax = radio.fullVolts or 8.4 } end)
   set("getTime", function() return M.time end)
   set("getStickMode", function() return o.radioMode or 2 end)
   set("getUsage", function() return 10 end)

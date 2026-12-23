@@ -94,6 +94,8 @@ return function(t, mock, paths)
         radio.old.VFAS, radio.streaming = true, false
         radio.sensors.RQly, radio.sensors.TPWR, radio.sensors.RFMD = 0, 0, 0
         pack()
+        ui.time = ui.time + 1000
+        pack()
         radio.streaming, radio.sensors.RxBt = true, 16.4
         t.assertEqual(pack(), "16.4V")
       end)
@@ -132,6 +134,8 @@ return function(t, mock, paths)
           local lq, power, rate = radio.sensors.RQly, radio.sensors.TPWR, radio.sensors.RFMD
           radio.streaming, radio.sensors.RQly, radio.sensors.TPWR, radio.sensors.RFMD = false, 0, 0, 0
           step(app.instance)
+          ui.time = ui.time + 1000
+          step(app.instance)
           radio.streaming, radio.sensors.RQly, radio.sensors.TPWR, radio.sensors.RFMD = true, lq, power, rate
           radio.sensors.RxBt = 16.8
           step(app.instance)
@@ -141,6 +145,79 @@ return function(t, mock, paths)
           t.assertEqual(app.instance.view.cellV, "4.20")
         end)
       end
+    end)
+
+    t.it("a drained pack keeps its cell count over a short dropout, not over a long one", function()
+      for wait, cells in pairs({ [900] = "6S", [1000] = "5S" }) do
+        local radio = quad({ RxBt = 24 })
+        run(radio, function(app)
+          radio.sensors.RxBt = 21
+          local saved = { radio.sensors.RQly, radio.sensors.TPWR, radio.sensors.RFMD }
+          radio.streaming, radio.sensors.RQly, radio.sensors.TPWR, radio.sensors.RFMD = false, 0, 0, 0
+          app.widget.refresh(app.instance)
+          t.assertEqual(app.instance.view.cells, "--")
+          ui.time = ui.time + wait
+          radio.streaming, radio.sensors.RQly, radio.sensors.TPWR, radio.sensors.RFMD = true, saved[1], saved[2], saved[3]
+          app.widget.refresh(app.instance)
+          t.assertEqual(app.instance.view.cells, cells)
+        end)
+      end
+    end)
+
+    t.it("follows sensors that got another ID after a new discovery", function()
+      local radio = quad({ RxBt = 23.1, Capa = 900 })
+      run(radio, function(app)
+        local ids = { RxBt = "Capa", Capa = "RxBt" }
+        local info = getFieldInfo
+        getFieldInfo = function(name) return info(name) and { id = ids[name] or name } end -- luacheck: ignore 121
+        radio.sensors.RxBt, radio.sensors.Capa = 900, 23.1 -- the slots changed places
+        app.widget.refresh(app.instance)
+        t.assertEqual(app.instance.view.packV, "900.0V")
+        for _ = 1, 90 do app.widget.refresh(app.instance) end
+        t.assertEqual(app.instance.view.packV, "23.1V")
+        t.assertEqual(app.instance.view.cells, "6S")
+        t.assertEqual(app.instance.view.used, "900mAh")
+      end)
+    end)
+
+    t.it("doesn't show the downlink's signal as RSSI", function()
+      local radio = quad({ TRSS = -60 })
+      radio.sensors["1RSS"], radio.sensors["2RSS"] = nil, nil
+      run(radio, function(app) t.assertEqual(app.instance.view.rssi, "--") end)
+    end)
+
+    t.it("knows a radio with a one-cell battery", function()
+      for volts, want in pairs({ [4.2] = "ok", [3.6] = "warn", [3.5] = "bad" }) do
+        local radio = quad()
+        radio.volts, radio.fullVolts = volts, 4.3
+        run(radio, function(app)
+          t.assertEqual(app.instance.view.radioLevel, want)
+          t.assertEqual(app.instance.view.radioV, string.format("%.1fV", volts))
+        end)
+      end
+      run(quad(), function(app) t.assertEqual(app.instance.view.radioLevel, "ok") end)
+    end)
+
+    t.it("Auto follows the radio's stick mode without rebuilding", function()
+      run(quad(), function(app)
+        t.assertEqual(app.instance.stickMode, 2)
+        getStickMode = function() return 1 end -- luacheck: ignore 121
+        app.widget.refresh(app.instance)
+        t.assertEqual(app.instance.stickMode, 1)
+      end)
+    end)
+
+    t.it("shortens a flight mode name that doesn't fit", function()
+      for _, size in ipairs({ { 480, 272 }, { 480, 320 }, { 800, 480 } }) do
+        run(quad({ FM = "GUIDED_NOGPS_LONG" }), function(app)
+          local found
+          for _, l in ipairs(ui.labels()) do
+            if l.text:find("^GUI") then found = l end
+          end
+          t.assertTrue(found.w <= found.room, found.text .. " is too wide")
+        end, { w = size[1], h = size[2] })
+      end
+      run(quad(), function() showsAll("ANGL") end)
     end)
 
     t.it("sends and takes no ELRS messages while hidden", function()

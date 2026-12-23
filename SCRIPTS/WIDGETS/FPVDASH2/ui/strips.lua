@@ -14,23 +14,26 @@ local function strip(out, ctx, r, items)
     local text = items[i][2]
     local _, value = d.metric(out, th, x, y, w, items[i][1], text, nil, CENTER)
     -- A long flight mode name drops one size, to stay off the panel's
-    -- edge. Measured only when the text changes.
-    local shown, flag
-    value.font = function()
+    -- edge, and is shortened if that isn't enough. Numbers never are.
+    -- Measured only when the text changes.
+    local shown, flag, short
+    local function measure()
       local now = text()
       if now ~= shown then
-        local fits = d.textWidth(th.fonts.value, now) <= w - 10
-        shown, flag = now, fits and th.fonts.value.flag or th.fonts.small.flag
+        local font = d.textWidth(th.fonts.value, now) <= w - 10 and th.fonts.value or th.fonts.small
+        shown, flag = now, font.flag
+        short = items[i].isName and d.fitName(font, now, w - 6) or now
       end
-      return flag
     end
+    value.font = function() measure() return flag end
+    value.text = function() measure() return short end
   end
 end
 
 function M.build(out, layout, ctx)
   local v = ctx.view
   strip(out, ctx, layout.flight, {
-    { "MODE", function() return v.mode end },
+    { "MODE", function() return v.mode end, isName = true },
     { "SNR", function() return v.snr end },
     { "DOWNLINK", function() return v.downlink end },
   })

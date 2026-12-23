@@ -113,5 +113,8 @@ jobs:
               --generate-notes \
               "${FLAGS[@]}" \
               --repo "$REPO"
+          elif [[ "$TAG" == *-* ]]; then
+            # Also when the release was made by hand on the web page.
+            gh release edit "$TAG" --prerelease --repo "$REPO"
           fi
           gh release upload "$TAG" "${FILES[@]}" --clobber --repo "$REPO"
