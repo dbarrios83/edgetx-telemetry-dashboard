@@ -2,12 +2,19 @@
 return function(t, _, paths)
   local ui = dofile(paths.TESTS_DIR .. "lvgl_mock.lua")
 
+  -- The gold colours add a small shine on top of each marker: it must stay on it.
   local function markers()
     local out = {}
     for _, o in ipairs(ui.find("circle")) do
       if o.pos then
         local x, y = o.pos()
-        out[#out + 1] = { x = x, y = y, cx = o.x, cy = o.y, r = o.radius }
+        local under = out[#out]
+        if under and o.radius < under.r then
+          local dx, dy = x - under.x, y - under.y
+          t.assertTrue(math.sqrt(dx * dx + dy * dy) + o.radius <= under.r, "shine outside its marker")
+        else
+          out[#out + 1] = { x = x, y = y, cx = o.x, cy = o.y, r = o.radius }
+        end
       end
     end
     return out
@@ -28,15 +35,17 @@ return function(t, _, paths)
           -- 1500 is past the end of travel, to check the limit.
           for _, k in ipairs({ -1500, -1024, 0, 1024, 1500 }) do
             local sticks = { ail = k, ele = -k, thr = k, rud = -k }
-            ui.run(paths, { w = s[1], h = s[2], stickMode = mode + 1, sticks = sticks }, function()
-              local m, b = markers(), boxes()
-              t.assertEqual(#m, 2)
-              t.assertEqual(#b, 2)
-              for i = 1, 2 do
-                t.assertTrue(m[i].x - m[i].r > b[i].x and m[i].x + m[i].r < b[i].x + b[i].w
-                  and m[i].y - m[i].r > b[i].y and m[i].y + m[i].r < b[i].y + b[i].h, "marker outside box " .. i)
-              end
-            end)
+            for _, colors in ipairs({ 1, 3 }) do
+              ui.run(paths, { w = s[1], h = s[2], stickMode = mode + 1, sticks = sticks, colors = colors }, function()
+                local m, b = markers(), boxes()
+                t.assertEqual(#m, 2)
+                t.assertEqual(#b, 2)
+                for i = 1, 2 do
+                  t.assertTrue(m[i].x - m[i].r > b[i].x and m[i].x + m[i].r < b[i].x + b[i].w
+                    and m[i].y - m[i].r > b[i].y and m[i].y + m[i].r < b[i].y + b[i].h, "marker outside box " .. i)
+                end
+              end)
+            end
           end
         end
       end

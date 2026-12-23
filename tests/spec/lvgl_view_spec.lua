@@ -122,10 +122,12 @@ return function(t, _, paths)
       end)
     end
 
-    t.it("colours change with the setting; light without one, or with an unknown one", function()
+    t.it("colours change with the setting; black and gold as the default, without one, or with an unknown one", function()
       run({}, function(app)
-        t.assertEqual(COLORS.panel, 0xFFFFFF)
-        for scheme, panel in ipairs({ 0xFFFFFF, 0x101C29, 0x292829, 0xFFFFFF, 0xFFFFFF }) do
+        t.assertEqual(app.widget.options[1][1], "colors")
+        t.assertEqual(app.widget.options[1][3], 3)
+        t.assertEqual(COLORS.panel, 0x292829)
+        for scheme, panel in ipairs({ 0xFFFFFF, 0x101C29, 0x292829, 0xFFFFFF, 0x292829 }) do
           app.options.colors = scheme
           app.widget.update(app.instance, app.options)
           t.assertEqual(app.instance.theme.colors.panel, panel)

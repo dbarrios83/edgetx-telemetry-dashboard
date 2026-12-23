@@ -45,11 +45,11 @@ local OPACITY = { { canvas = 255, panel = 255 }, { canvas = 190, panel = 235 }, 
 -- Number of the scheme that follows the radio's own theme.
 M.RADIO = #SCHEMES + 1
 
--- Anything but a known scheme number is light, and a known size medium.
+-- Anything but a known scheme number is black and gold, and a known size medium.
 -- radioColors: from radio_theme.lua, only for that scheme.
 function M.create(scheme, textSize, transparency, radioColors)
   local colors = {}
-  for name, rgb in pairs(radioColors or SCHEMES[scheme] or SCHEMES[1]) do
+  for name, rgb in pairs(radioColors or SCHEMES[scheme] or SCHEMES[3]) do
     colors[name] = type(rgb) == "number" and lcd.RGB(rgb) or rgb
   end
 

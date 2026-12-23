@@ -62,11 +62,11 @@ return function(t, _, paths)
       end)
     end)
 
-    t.it("other colours ignore the radio theme, and Light is used when EdgeTX gives none", function()
-      for _, o in ipairs({ { colors = 1, radioTheme = THEMES["pink"] }, { colors = 5 } }) do
+    t.it("other colours ignore the radio theme, and Black and gold is used when EdgeTX gives none", function()
+      for canvas, o in pairs({ [0xDCE4EA] = { colors = 1, radioTheme = THEMES["pink"] }, [0x181818] = { colors = 5 } }) do
         o.w, o.h = 480, 320
         ui.run(paths, o, function(app)
-          t.assertEqual(app.instance.theme.colors.canvas, 0xDCE4EA)
+          t.assertEqual(app.instance.theme.colors.canvas, canvas)
           t.assertNil(app.instance.radioKey)
         end)
       end

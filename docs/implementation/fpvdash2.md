@@ -8,7 +8,7 @@ It shows real telemetry and changes no setting. The only thing it sends is the E
 
 | Option | Values |
 |---|---|
-| `colors` | Light (default), Dark blue, Black and gold, White and gold, or EdgeTX theme |
+| `colors` | Light, Dark blue, Black and gold (default), White and gold, or EdgeTX theme |
 | `textSize` | Large, Medium (default: small names, large values) or Small |
 | `transpLvl` | How much of the wallpaper shows through: Off (default), 1, 2, 3 |
 | `stickMode` | Auto (the radio's setting), 1-4 |
