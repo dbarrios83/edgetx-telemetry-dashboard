@@ -22,6 +22,10 @@ local RESCAN_INTERVAL = 90
 -- few, and show it as full.
 local SAME_PACK_TIME = 1000
 
+-- After a shorter loss, a voltage sensor that stays silent this long means
+-- another quad, which may use another sensor.
+local SENSOR_BACK_TIME = 500
+
 -- Preferred ELRS/CRSF names first, generic fallbacks after.
 -- NOTE: "RSSI" intentionally omitted from rssi field to avoid
 -- reading EdgeTX's internal radio RSSI instead of telemetry RSSI.
@@ -161,6 +165,8 @@ function M.init()
     batterySensor = nil, -- see readBattery()
     batteryId = nil,
     lostAt = nil,
+    backAt = nil, -- see checkSensorIsBack()
+    silentSince = nil,
     snapshot = newSnapshot(),
     batteryState = batteryModule and batteryModule.init() or nil,
   }
@@ -246,7 +252,8 @@ end
 
 -- Pack voltage. The sensors later in the list can measure something else:
 -- RxBt is the receiver's own 5 V supply on some quads. So once one has
--- reported, a later one never takes its place until the link is lost.
+-- reported, a later one takes its place only after a lost link: see
+-- checkSensorIsBack() and SAME_PACK_TIME.
 local function readBattery(session)
   local value, place, id = readFirst(session, FIELD_SENSORS.battery, session.batterySensor)
   if place then
@@ -257,6 +264,22 @@ local function readBattery(session)
     session.batterySensor, session.batteryId = place, id
   end
   return value
+end
+
+-- After a short loss of the link: is the pack's sensor sending again?
+local function checkSensorIsBack(session, time)
+  if session.snapshot.available.battery then
+    session.silentSince = nil
+    if time - session.backAt >= SENSOR_BACK_TIME then
+      session.backAt = nil
+    end
+    return
+  end
+  session.silentSince = session.silentSince or time
+  if time - session.silentSince >= SENSOR_BACK_TIME then
+    session.backAt = nil
+    forgetPack(session)
+  end
 end
 
 local function inModel(session, names)
@@ -523,7 +546,13 @@ function M.snapshot(session, elrsMajorVersion, time)
 
   local snapshot = session.snapshot
   if snapshot.connected then
+    if time and session.lostAt then
+      session.backAt, session.silentSince = time, nil
+    end
     session.lostAt = nil
+    if time and session.backAt then
+      checkSensorIsBack(session, time)
+    end
   else
     session.lostAt = session.lostAt or time
     if not time or time - session.lostAt >= SAME_PACK_TIME then

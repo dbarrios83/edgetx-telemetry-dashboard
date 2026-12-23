@@ -164,6 +164,55 @@ return function(t, mock, paths)
       end
     end)
 
+    -- Flies on VFAS, loses the link for 5 seconds, and connects again
+    -- without VFAS. `track` is the function that runs meanwhile.
+    local function reconnectWithoutVfas(rxbt, fn, track)
+      local radio = quad({ VFAS = 24, RxBt = rxbt })
+      radio.old = {}
+      run(radio, function(app)
+        local function wait(ticks)
+          for _ = 1, ticks / 50 do
+            ui.time = ui.time + 50
+            app.widget[track or "refresh"](app.instance)
+          end
+          app.widget.refresh(app.instance)
+        end
+        t.assertEqual(app.instance.view.cells, "6S")
+        local saved = { radio.sensors.RQly, radio.sensors.TPWR, radio.sensors.RFMD }
+        radio.streaming, radio.sensors.RQly, radio.sensors.TPWR, radio.sensors.RFMD = false, 0, 0, 0
+        wait(500)
+        t.assertEqual(app.instance.view.status, "NO TELEMETRY")
+        radio.old.VFAS = true
+        radio.streaming, radio.sensors.RQly, radio.sensors.TPWR, radio.sensors.RFMD = true, saved[1], saved[2], saved[3]
+        fn(app.instance.view, radio, wait)
+      end)
+    end
+
+    t.it("another quad connected within 10 seconds can use another voltage sensor", function()
+      for _, track in ipairs({ "refresh", "background" }) do
+        reconnectWithoutVfas(16, function(v, _, wait)
+          wait(600)
+          t.assertEqual(v.packV, "16.0V")
+          t.assertEqual(v.cells, "4S")
+        end, track)
+      end
+    end)
+
+    t.it("a voltage that comes back late after a dropout keeps the cell count", function()
+      reconnectWithoutVfas(5, function(v, radio, wait)
+        wait(300)
+        t.assertEqual(v.packV, "--") -- not the receiver's 5 V
+        radio.old.VFAS, radio.sensors.VFAS = nil, 21
+        wait(600)
+        t.assertEqual(v.packV, "21.0V")
+        t.assertEqual(v.cells, "6S")
+        -- From here on, it's this quad's sensor again.
+        radio.old.VFAS = true
+        wait(2000)
+        t.assertEqual(v.packV, "--")
+      end)
+    end)
+
     t.it("follows sensors that got another ID after a new discovery", function()
       local radio = quad({ RxBt = 23.1, Capa = 900 })
       run(radio, function(app)

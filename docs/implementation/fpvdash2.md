@@ -37,6 +37,7 @@ The main screen leaves out what isn't needed in flight: stick percentages and th
 - A sensor that never arrived, or that EdgeTX marks as old, shows `--`. The current widget shows 0 or the last value.
 - A pack voltage sensor that stops isn't replaced by one later in the list, which may measure the receiver's own supply, until the link is lost.
 - The cells are counted again when another voltage sensor takes over, and after the link was lost for 10 seconds, also when the widget is hidden or in demo mode. After a shorter dropout the count stays: a drained 6S pack would be counted as 5S and look full. A pack changed within 10 seconds for one with fewer cells therefore looks emptier than it is.
+- If the voltage sensor stays silent for 5 seconds after such a short dropout, it's taken to be another quad: the other voltage sensors are tried again, and the cells counted again.
 - Sensor IDs are looked up again every 90 frames, because deleting and discovering the sensors changes them.
 - `TRSS`, the downlink signal, isn't used as RSSI.
 - The radio's own flight mode shows only when the model has no `FM` or `FMODE` sensor.
