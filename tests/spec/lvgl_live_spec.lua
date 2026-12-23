@@ -107,6 +107,56 @@ return function(t, mock, paths)
         app.widget.refresh(app.instance)
         t.assertEqual(app.instance.view.packV, "23.1V")
       end)
+      -- The cells are counted again too: 5 V looked like 2S.
+      radio = quad({ VFAS = "never", RxBt = 5 })
+      run(radio, function(app)
+        t.assertEqual(app.instance.view.cells, "2S")
+        radio.sensors.VFAS = 4.1
+        app.widget.refresh(app.instance)
+        t.assertEqual(app.instance.view.cells, "1S")
+        t.assertEqual(app.instance.view.cellV, "4.10")
+      end)
+    end)
+
+    t.it("notices another pack connected while the widget is hidden or in demo mode", function()
+      for _, demo in ipairs({ false, true }) do
+        local radio = quad({ RxBt = 25.2 })
+        run(radio, function(app)
+          t.assertEqual(app.instance.view.cells, "6S")
+          local step = app.widget.background
+          if demo then
+            app.options.demoState = 2
+            app.widget.update(app.instance, app.options)
+            step = app.widget.refresh
+          end
+          local lq, power, rate = radio.sensors.RQly, radio.sensors.TPWR, radio.sensors.RFMD
+          radio.streaming, radio.sensors.RQly, radio.sensors.TPWR, radio.sensors.RFMD = false, 0, 0, 0
+          step(app.instance)
+          radio.streaming, radio.sensors.RQly, radio.sensors.TPWR, radio.sensors.RFMD = true, lq, power, rate
+          radio.sensors.RxBt = 16.8
+          step(app.instance)
+          app.options.demoState = 1
+          app.widget.update(app.instance, app.options)
+          t.assertEqual(app.instance.view.cells, "4S")
+          t.assertEqual(app.instance.view.cellV, "4.20")
+        end)
+      end
+    end)
+
+    t.it("sends and takes no ELRS messages while hidden", function()
+      local radio = quad()
+      radio.elrs = nil
+      run(radio, function(app)
+        local pops, sent, pop = 0, #ui.sent, crossfireTelemetryPop
+        crossfireTelemetryPop = function() pops = pops + 1 return pop() end -- luacheck: ignore 121
+        for _ = 1, 10 do
+          ui.time = ui.time + 100
+          app.widget.background(app.instance)
+        end
+        crossfireTelemetryPop = pop -- luacheck: ignore 121
+        t.assertEqual(pops, 0)
+        t.assertEqual(#ui.sent, sent)
+      end)
     end)
 
     t.it("the radio's flight mode shows only when the model has no flight mode sensor", function()

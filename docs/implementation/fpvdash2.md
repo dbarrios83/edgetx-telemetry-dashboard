@@ -36,6 +36,7 @@ The main screen leaves out what isn't needed in flight: stick percentages and th
 
 - A sensor that never arrived, or that EdgeTX marks as old, shows `--`. The current widget shows 0 or the last value.
 - A pack voltage sensor that stops isn't replaced by one later in the list, which may measure the receiver's own supply, until the link is lost.
+- The cells are counted again when a preferred voltage sensor takes over, and after a lost link, also when the widget is hidden or in demo mode.
 - The radio's own flight mode shows only when the model has no `FM` or `FMODE` sensor.
 - Downlink quality (`TQly`) has its own place, and no longer stands in for link quality.
 - The GPS position is read. Satellites and position show only while the connected quad sends them, not just because the model has the sensors.

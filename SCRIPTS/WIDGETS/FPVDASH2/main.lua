@@ -58,7 +58,13 @@ local function updateView(widget)
   local m = modules
   readSticks(widget.sticks)
   local time = getTime()
-  local data = widget.demoState and m.demo.get(widget.demoState, time) or m.live.get(widget.live, time)
+  local data
+  if widget.demoState then
+    m.live.track(widget.live)
+    data = m.demo.get(widget.demoState, time)
+  else
+    data = m.live.get(widget.live, time)
+  end
   m.view.update(widget.view, data, widget.sticks, widget.stickMode)
   m.view.updateGps(widget.view, m.mgrs)
 end
@@ -160,6 +166,11 @@ if not lvgl then
   }
 end
 
+-- EdgeTX calls this while the widget isn't on the screen.
+local function background(widget)
+  modules.live.track(widget.live)
+end
+
 return {
   name = "FPVDASH 2",
   options = {
@@ -174,5 +185,6 @@ return {
   create = create,
   update = update,
   refresh = refresh,
+  background = background,
   useLvgl = true,
 }

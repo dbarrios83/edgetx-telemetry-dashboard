@@ -55,6 +55,13 @@ function M.create(modules)
   }
 end
 
+-- Only follows the connection, so that another quad or pack is noticed while
+-- the values aren't shown. Leaves the ELRS module alone: its answers may be
+-- for another script, such as the ELRS tool.
+function M.track(live)
+  live.read.snapshot(live.session, live.elrs.getMajorVersion(live.elrsState))
+end
+
 function M.get(live, time)
   local data, elrs = live.data, live.elrsState
   live.elrs.update(elrs)

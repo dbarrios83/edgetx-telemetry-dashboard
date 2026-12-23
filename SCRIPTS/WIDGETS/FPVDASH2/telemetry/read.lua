@@ -244,6 +244,10 @@ end
 -- reported, a later one never takes its place until the link is lost.
 local function readBattery(session)
   local value, place = readFirst(session, FIELD_SENSORS.battery, session.batterySensor)
+  if place and session.batterySensor and place ~= session.batterySensor and batteryModule then
+    -- The cells were counted from the other sensor.
+    batteryModule.reset(session.batteryState)
+  end
   session.batterySensor = place or session.batterySensor
   return value
 end
