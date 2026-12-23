@@ -81,11 +81,10 @@ end
 
 -- EdgeTX has no gradients for Lua, so this is a stack of thin strips.
 function M.goldBar(out, w, h)
-  for y = 0, h - 3, 2 do
-    out[#out + 1] = { type = "rectangle", x = 0, y = y, w = w, h = math.min(2, h - 2 - y), filled = true,
-      color = lcd.RGB(M.goldAt(y / (h - 3))) }
+  for y = 0, h - 1, 2 do
+    out[#out + 1] = { type = "rectangle", x = 0, y = y, w = w, h = math.min(2, h - y), filled = true,
+      color = lcd.RGB(M.goldAt(y / (h - 1))) }
   end
-  out[#out + 1] = { type = "rectangle", x = 0, y = h - 2, w = w, h = 1, filled = true, color = lcd.RGB(0x714F2D) }
 end
 
 function M.panel(out, theme, r)

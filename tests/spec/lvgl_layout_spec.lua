@@ -50,7 +50,9 @@ return function(t, _, paths)
         for _, n in ipairs({ x, y, w, h }) do
           t.assertEqual(math.floor(n), n, o.type .. " has a fractional position or size")
         end
-        t.assertTrue(x >= 0 and y >= 0 and w > 0 and h > 0 and x + w <= s.w and y + h <= s.h,
+        -- The large font is empty in its top pixels, so the model name may start there.
+        local top = o.type == "label" and h == ui.fonts[4].h and -3 or 0
+        t.assertTrue(x >= 0 and y >= top and w > 0 and h > 0 and x + w <= s.w and y + h <= s.h,
           o.type .. " leaves the screen: " .. x .. "," .. y .. " " .. w .. "x" .. h)
       end
     end)
@@ -146,6 +148,36 @@ return function(t, _, paths)
         end)
       end)
     end
+
+    t.it("gold header is as high as the EdgeTX logo, without gaps", function()
+      for _, s in ipairs({ { 480, 272, 45 }, { 480, 320, 45 }, { 800, 480, 62 } }) do
+        ui.run(paths, { w = s[1], h = s[2], colors = 3 }, function()
+          local y = 0
+          for i = 2, #ui.objects do
+            local o = ui.objects[i]
+            if o.x ~= 0 or o.w ~= s[1] then break end
+            t.assertEqual(o.y, y)
+            y = y + o.h
+          end
+          t.assertEqual(y, s[3])
+        end)
+      end
+    end)
+
+    t.it("model name is larger than the status, and a long one gets a smaller font", function()
+      ui.run(paths, { w = 480, h = 320 }, function(app)
+        local function named(text)
+          for _, l in ipairs(ui.labels()) do
+            if l.text:find(text, 1, true) == 1 then return l end
+          end
+        end
+        t.assertTrue(named("Demo Quad").h > named("CONNECTED").h)
+        local large = named("Demo Quad").h
+        app.options.demoState = 5
+        app.widget.update(app.instance, app.options)
+        t.assertTrue(named("Long Range").h < large)
+      end)
+    end)
 
     t.it("asks for App Mode instead of squeezing into a smaller zone", function()
       ui.run(paths, { w = 230, h = 130, colors = 4 }, function(app)

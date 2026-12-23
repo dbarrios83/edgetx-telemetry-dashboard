@@ -4,32 +4,38 @@ local M = {}
 
 function M.build(out, layout, ctx)
   local d, th, v = ctx.draw, ctx.theme, ctx.view
-  local c, bold, value, tiny = th.colors, th.fonts.bold, th.fonts.value, th.fonts.tiny
+  local c, large, bold, value, small, tiny = th.colors, th.fonts.large, th.fonts.bold, th.fonts.value, th.fonts.small, th.fonts.tiny
   local r, pad = layout.header, layout.pad
   local ink, soft = c.ink or c.text, c.ink or c.caption
   if c.gold then d.goldBar(out, r.w, r.h) end
 
   local left = layout.logoW + pad
   local right = r.w - pad
-  local top = math.floor((r.h - bold.h - value.h) / 2)
-  local row2 = top + bold.h
+  local row2 = r.h - value.h - 1
+  local statusY = r.h - small.h - 1
 
   -- Room for the widest date, since the screen isn't rebuilt at midnight.
   local clockW = 0
   for month = 1, 12 do
     clockW = math.max(clockW, d.textWidth(value, ctx.clock(30, month, 0, 0)) + 4)
   end
-  local clockY = top + math.floor((bold.h - value.h) / 2)
-  d.label(out, value, right - clockW, clockY, clockW, function() return v.clock end, ink, RIGHT)
+  d.label(out, value, right - clockW, 1, clockW, function() return v.clock end, ink, RIGHT)
 
   local nameW = right - clockW - pad - left
-  local shown, short
-  d.label(out, bold, left, top, nameW, function()
+  -- Large, or bold when the name is too long for that.
+  local shown, short, font
+  local function fit()
     if v.model ~= shown then
-      shown, short = v.model, d.fitName(bold, v.model, nameW)
+      shown = v.model
+      font = d.textWidth(large, shown) <= nameW and large or bold
+      short = d.fitName(font, shown, nameW)
     end
-    return short
-  end, ink)
+  end
+  -- Can start up to 3 pixels above the screen: the font is empty there.
+  local nameY = statusY + 1 - large.h
+  local name = d.label(out, large, left, nameY, nameW, function() fit() return short end, ink)
+  name.font = function() fit() return font.flag end
+  name.pos = function() fit() return left, nameY + math.floor((large.h - font.h) / 2) end
 
   -- Radio battery: volts at the edge, drawn battery to its left.
   local voltsW = d.textWidth(value, "88.8V")
@@ -54,22 +60,23 @@ function M.build(out, layout, ctx)
   local dotX = left
   if ctx.demo then
     local tag = "DEMO"
-    local tagW = d.textWidth(value, tag) + 10
-    out[#out + 1] = { type = "rectangle", x = left, y = row2 + 1, w = tagW, h = value.h - 1, rounded = 3, filled = true, color = c.warn }
-    d.label(out, value, left + 5, row2, tagW - 5, tag, c.panel)
+    local tagW = d.textWidth(small, tag) + 10
+    out[#out + 1] = { type = "rectangle", x = left, y = statusY, w = tagW, h = small.h, rounded = 3, filled = true, color = c.warn }
+    d.label(out, small, left + 5, statusY, tagW - 5, tag, c.panel)
     dotX = left + tagW + 8
   end
 
-  local dotR = math.floor(value.h / 4)
+  local dotR = math.floor(small.h / 4)
+  local dotY = statusY + math.floor(small.h / 2)
   dotX = dotX + dotR
   local statusX = dotX + dotR + 5
-  local statusW = d.textWidth(value, "NO TELEMETRY") + 4
+  local statusW = d.textWidth(small, "NO TELEMETRY") + 4
   if c.gold then
-    out[#out + 1] = { type = "circle", x = dotX, y = row2 + math.floor(value.h / 2), radius = dotR + 2, filled = true, color = c.ink }
+    out[#out + 1] = { type = "circle", x = dotX, y = dotY, radius = dotR + 2, filled = true, color = c.ink }
   end
-  out[#out + 1] = { type = "circle", x = dotX, y = row2 + math.floor(value.h / 2), radius = dotR, filled = true,
+  out[#out + 1] = { type = "circle", x = dotX, y = dotY, radius = dotR, filled = true,
     color = function() return c[v.statusLevel] end }
-  d.label(out, value, statusX, row2, statusW, function() return v.status end, ink)
+  d.label(out, small, statusX, statusY, statusW, function() return v.status end, ink)
 
   -- Versions, or the speed figures while showPerf is on.
   local x = statusX + statusW
