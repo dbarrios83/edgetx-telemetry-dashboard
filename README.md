@@ -424,7 +424,7 @@ To go back, choose `Telemetry Dashboard` on that screen again. To remove the bet
 - Satellites and position appear only while the connected quad sends them. **Your position is visible in any photo or video of the radio.**
 - A sensor that stops sending shows `--` instead of its last value, once EdgeTX marks it as old.
 
-Tested on a RadioMaster TX15 Max and in the EdgeTX 2.12.2 simulator at all three screen sizes. Other radios and EdgeTX versions haven't been tested. Please [report problems](https://github.com/dbarrios83/edgetx-telemetry-dashboard/issues) with your radio model and EdgeTX version.
+Tested on a RadioMaster TX15 Max and in the EdgeTX 2.12.2 and 2.12.6 simulators at all three screen sizes. Other radios and EdgeTX versions haven't been tested. Please [report problems](https://github.com/dbarrios83/edgetx-telemetry-dashboard/issues) with your radio model and EdgeTX version.
 
 Technical details: [docs/implementation/fpvdash2.md](docs/implementation/fpvdash2.md).
 
