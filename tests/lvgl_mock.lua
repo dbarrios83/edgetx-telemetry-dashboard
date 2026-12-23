@@ -16,7 +16,8 @@ local PROPERTIES = {
 local GLOBALS = { "lvgl", "lcd", "TINSIZE", "SMLSIZE", "BOLD", "MIDSIZE", "DBLSIZE", "LEFT", "CENTER", "RIGHT",
   "BOOL", "CHOICE", "getValue", "getTime", "getStickMode", "getUsage", "loadScript",
   "getFieldInfo", "getSourceValue", "getRSSI", "getDateTime", "model", "getVersion", "getFlightMode",
-  "crossfireTelemetryPop", "crossfireTelemetryPush" }
+  "crossfireTelemetryPop", "crossfireTelemetryPush",
+  "COLOR_THEME_PRIMARY2", "COLOR_THEME_SECONDARY1", "COLOR_THEME_SECONDARY2", "COLOR_THEME_SECONDARY3", "COLOR_THEME_FOCUS" }
 
 local function build(objects)
   for i, object in ipairs(objects) do
@@ -49,6 +50,7 @@ end
 -- (option value), radioMode, sticks. state is a demo state, or "off" for
 -- the real values, taken from o.radio: sensors, old (names that stopped
 -- sending), streaming, elrs (version numbers), model, timers, volts.
+-- radioTheme: the EdgeTX theme's colours by name.
 function M.run(paths, o, fn)
   local saved = {}
   for _, name in ipairs(GLOBALS) do saved[name] = _G[name] end
@@ -58,7 +60,16 @@ function M.run(paths, o, fn)
   local function set(name, value) _G[name] = value end
 
   set("lvgl", { clear = function() M.objects = nil end, build = build })
-  set("lcd", { RGB = function(rgb) return rgb end, sizeText = M.textSize })
+  set("lcd", { RGB = function(rgb) return rgb end, sizeText = M.textSize, getColor = function(flag)
+    local rgb = M.radioTheme and M.radioTheme[flag]
+    if not rgb then return nil end
+    local r, g, b = math.floor(rgb / 65536), math.floor(rgb / 256) % 256, rgb % 256
+    local bits = math.floor(r / 8) * 2048 + math.floor(g / 4) * 32 + math.floor(b / 8)
+    local value = bits * 65536 + 32768 -- the flag EdgeTX adds
+    return value >= 2147483648 and value - 4294967296 or value
+  end })
+  M.radioTheme = o.radioTheme
+  for _, name in ipairs({ "PRIMARY2", "SECONDARY1", "SECONDARY2", "SECONDARY3", "FOCUS" }) do set("COLOR_THEME_" .. name, name) end
   for i, name in ipairs({ "TINSIZE", "SMLSIZE", "BOLD", "MIDSIZE", "DBLSIZE" }) do set(name, i) end
   set("LEFT", 0) set("CENTER", 1) set("RIGHT", 2) set("BOOL", 1) set("CHOICE", 2)
   local radio = o.radio or {}

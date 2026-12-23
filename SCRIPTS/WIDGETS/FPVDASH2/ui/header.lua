@@ -7,7 +7,11 @@ function M.build(out, layout, ctx)
   local c, large, bold, value, small, tiny = th.colors, th.fonts.large, th.fonts.bold, th.fonts.value, th.fonts.small, th.fonts.tiny
   local r, pad = layout.header, layout.pad
   local ink, soft = c.ink or c.text, c.ink or c.caption
-  if c.gold then d.goldBar(out, r.w, r.h) end
+  if c.gold then
+    d.goldBar(out, r.w, r.h)
+  elseif c.bar then
+    out[#out + 1] = { type = "rectangle", x = 0, y = 0, w = r.w, h = r.h, filled = true, color = c.bar }
+  end
 
   local left = layout.logoW + pad
   local right = r.w - pad
@@ -45,9 +49,9 @@ function M.build(out, layout, ctx)
   local iconY = row2 + math.floor((value.h - iconH) / 2)
   local levelColor = function() return c[v.radioLevel] end
   d.label(out, value, right - voltsW, row2, voltsW, function() return v.radioV end, ink, RIGHT)
-  -- Level colours need a dark ground to stand out on gold.
-  if c.gold then
-    out[#out + 1] = { type = "rectangle", x = iconX, y = iconY, w = iconW, h = iconH, filled = true, color = c.ink }
+  -- Level colours don't always stand out on a coloured header.
+  if c.ground then
+    out[#out + 1] = { type = "rectangle", x = iconX, y = iconY, w = iconW, h = iconH, filled = true, color = c.ground }
   end
   out[#out + 1] = { type = "rectangle", x = iconX, y = iconY, w = iconW, h = iconH, thickness = 1, color = soft }
   out[#out + 1] = { type = "rectangle", x = iconX + iconW, y = iconY + math.floor(iconH / 4), w = 2,
@@ -71,8 +75,8 @@ function M.build(out, layout, ctx)
   dotX = dotX + dotR
   local statusX = dotX + dotR + 5
   local statusW = d.textWidth(small, "NO TELEMETRY") + 4
-  if c.gold then
-    out[#out + 1] = { type = "circle", x = dotX, y = dotY, radius = dotR + 2, filled = true, color = c.ink }
+  if c.ground then
+    out[#out + 1] = { type = "circle", x = dotX, y = dotY, radius = dotR + 2, filled = true, color = c.ground }
   end
   out[#out + 1] = { type = "circle", x = dotX, y = dotY, radius = dotR, filled = true,
     color = function() return c[v.statusLevel] end }

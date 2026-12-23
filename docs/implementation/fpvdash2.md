@@ -8,7 +8,7 @@ It shows real telemetry and changes no setting. The only thing it sends is the E
 
 | Option | Values |
 |---|---|
-| `colors` | Light (default), Dark blue, Black and gold, or White and gold |
+| `colors` | Light (default), Dark blue, Black and gold, White and gold, or EdgeTX theme |
 | `textSize` | Large, Medium (default: small names, large values) or Small |
 | `transpLvl` | How much of the wallpaper shows through: Off (default), 1, 2, 3 |
 | `stickMode` | Auto (the radio's setting), 1-4 |
@@ -23,6 +23,10 @@ It needs App Mode on 480x272, 480x320 or 800x480. Anywhere else it shows a messa
 `update()` builds the screen once. Each frame, `live.lua` collects the real values (`demo.lua` the made-up ones), `view.lua` turns them into texts and colours, and EdgeTX calls the small functions inside the objects to pick up changes. The colour limits are the ones the current widget draws with. The ring is empty at 3.3 V per cell and full at 4.2 V.
 
 The main screen leaves out what isn't needed in flight: stick percentages and the stick mode. They are meant for a later details page.
+
+## EdgeTX theme colours
+
+`radio_theme.lua` takes the header, background, panel, line and stick dot colours from the radio's theme, and the widget rebuilds within a second when the theme changes. Text is black or white, whichever is clearer. Green, orange and red are always the widget's own, and the panel is moved towards white or black until they reach a contrast of 4.5.
 
 ## Telemetry
 
@@ -48,9 +52,9 @@ EdgeTX 2.12.2 simulator, telemetry on, sticks moving all the time, 2026-12-23.
 
 | | Result |
 |---|---|
-| CPU | 12% of EdgeTX's Lua limit per frame, all three sizes |
+| CPU | 12-13% of EdgeTX's Lua limit per frame |
 | Frames per second | 20 |
-| Lua memory, this widget | 108 KB |
+| Lua memory, this widget | 124-128 KB, depending on the colours |
 | Lua memory, current widget | 132 KB |
 
 - CPU is `getUsage()`: Lua instructions for `refresh()` plus all the functions inside the objects. It doesn't include the time EdgeTX takes to draw.

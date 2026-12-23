@@ -409,7 +409,7 @@ To go back, choose `Telemetry Dashboard` on that screen again. To remove the bet
 
 | Option | Values |
 |---|---|
-| `colors` | Light, Dark blue, Black and gold, White and gold |
+| `colors` | Light, Dark blue, Black and gold, White and gold, or EdgeTX theme (follows the radio's theme) |
 | `textSize` | Large, Medium, Small |
 | `transpLvl` | How much of the wallpaper shows through: Off, 1, 2, 3 |
 | `stickMode` | Auto (the radio's setting), 1-4 |

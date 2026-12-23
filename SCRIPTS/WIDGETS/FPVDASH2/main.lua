@@ -22,6 +22,7 @@ local function loadModules(path)
   local m = { ui = {} }
   m.layout = load("layout")
   m.theme = load("theme")
+  m.radioTheme = load("radio_theme")
   m.demo = load("demo")
   m.live = load("live")
   m.elrs = load("telemetry/elrs")
@@ -99,7 +100,9 @@ local function update(widget, options)
   widget.demoState = demo >= 1 and demo <= #m.demo.STATES and demo or nil
   widget.stickMode = resolveStickMode(options.stickMode)
   widget.view.degrees = options.gpsFormat ~= 2
-  widget.theme = m.theme.create(options.colors, options.textSize, options.transpLvl)
+  local palette = options.colors == m.theme.RADIO and m.radioTheme.read() or nil
+  widget.radioKey = palette and palette.key
+  widget.theme = m.theme.create(options.colors, options.textSize, options.transpLvl, palette and m.radioTheme.colors(palette))
   widget.layout = m.layout.compute(widget.zone.w, widget.zone.h)
 
   lvgl.clear()
@@ -124,7 +127,18 @@ local function update(widget, options)
   lvgl.build(objects)
 end
 
+-- True when the radio got another theme since the screen was built. Looked
+-- at once a second.
+local function radioThemeChanged(widget)
+  local now = getTime()
+  if not widget.radioKey or now < (widget.nextThemeCheck or 0) then return false end
+  widget.nextThemeCheck = now + 100
+  local palette = modules.radioTheme.read()
+  return palette ~= nil and palette.key ~= widget.radioKey
+end
+
 local function refresh(widget)
+  if radioThemeChanged(widget) then update(widget, widget.options) end
   if not widget.layout then return end
   updateView(widget)
   if widget.options.showPerf == 1 then updatePerf(widget) end
@@ -133,7 +147,7 @@ end
 return {
   name = "FPVDASH 2",
   options = {
-    { "colors", CHOICE or COMBO, 1, { "Light", "Dark blue", "Black and gold", "White and gold" } },
+    { "colors", CHOICE or COMBO, 1, { "Light", "Dark blue", "Black and gold", "White and gold", "EdgeTX theme" } },
     { "textSize", CHOICE or COMBO, 2, { "Large", "Medium", "Small" } },
     { "transpLvl", CHOICE or COMBO, 1, { "Off", "1", "2", "3" } },
     { "stickMode", CHOICE or COMBO, 1, { "Auto", "1", "2", "3", "4" } },

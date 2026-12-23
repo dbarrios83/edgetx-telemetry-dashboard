@@ -4,7 +4,8 @@ local M = {}
 
 -- In the order of the "colors" option. The gold ones add: "accent" and
 -- "shine" for the stick dots, "glint" for the top edge of a panel, and
--- "ink" for text on the gold header. None of these mean a warning.
+-- "ink" for text on the gold header, "ground" for what lies behind level
+-- colours there. None of these mean a warning.
 local SCHEMES = {
   { -- Light
     canvas = 0xDCE4EA, panel = 0xFFFFFF, border = 0x9FB0BE, well = 0xEEF3F6, grid = 0x9FB0BE, track = 0xCBD6DE,
@@ -17,12 +18,12 @@ local SCHEMES = {
   { -- Black and gold: the TX15 Max's carbon and gold
     canvas = 0x181818, panel = 0x292829, border = 0xD1AC7E, well = 0x181818, grid = 0x9C7A4E, track = 0x4A494A,
     text = 0xFFFBF5, caption = 0xEBC797, ok = 0x3CCB7F, warn = 0xFF8228, bad = 0xFF5D5D, none = 0x949294,
-    accent = 0xD8B27A, shine = 0xFFF1D8, glint = 0xFCDEB0, ink = 0x101010, gold = true,
+    accent = 0xD8B27A, shine = 0xFFF1D8, glint = 0xFCDEB0, ink = 0x101010, ground = 0x101010, gold = true,
   },
   { -- White and gold: white panels on the same carbon, for strong sun
     canvas = 0x181818, panel = 0xFFFFFF, border = 0xD1AC7E, well = 0xF7F3EF, grid = 0x845D31, track = 0xC6C3C6,
     text = 0x000000, caption = 0x393029, ok = 0x00693A, warn = 0xAD3C00, bad = 0xA8001C, none = 0x636163,
-    accent = 0x9C6D31, shine = 0xFFF1D8, glint = 0xE6C18C, ink = 0x101010, gold = true,
+    accent = 0x9C6D31, shine = 0xFFF1D8, glint = 0xE6C18C, ink = 0x101010, ground = 0x101010, gold = true,
   },
 }
 
@@ -41,10 +42,14 @@ local TEXT_SIZES = {
 -- than the background, so values keep standing out.
 local OPACITY = { { canvas = 255, panel = 255 }, { canvas = 190, panel = 235 }, { canvas = 130, panel = 215 }, { canvas = 80, panel = 195 } }
 
+-- Number of the scheme that follows the radio's own theme.
+M.RADIO = #SCHEMES + 1
+
 -- Anything but a known scheme number is light, and a known size medium.
-function M.create(scheme, textSize, transparency)
+-- radioColors: from radio_theme.lua, only for that scheme.
+function M.create(scheme, textSize, transparency, radioColors)
   local colors = {}
-  for name, rgb in pairs(SCHEMES[scheme] or SCHEMES[1]) do
+  for name, rgb in pairs(radioColors or SCHEMES[scheme] or SCHEMES[1]) do
     colors[name] = type(rgb) == "number" and lcd.RGB(rgb) or rgb
   end
 
