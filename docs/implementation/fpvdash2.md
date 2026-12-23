@@ -18,6 +18,8 @@ It shows real telemetry and changes no setting. The only thing it sends is the E
 
 It needs App Mode on 480x272, 480x320 or 800x480. Anywhere else it shows a message.
 
+It needs EdgeTX 2.12 or later. Without `lvgl` (2.10) it offers no options and only shows a message: 2.10 reads the default of a choice option as text and can crash.
+
 ## How it works
 
 `update()` builds the screen once. Each frame, `live.lua` collects the real values (`demo.lua` the made-up ones), `view.lua` turns them into texts and colours, and EdgeTX calls the small functions inside the objects to pick up changes. The colour limits are the ones the current widget draws with. The ring is empty at 3.3 V per cell and full at 4.2 V.
@@ -33,6 +35,8 @@ The main screen leaves out what isn't needed in flight: stick percentages and th
 `telemetry/battery.lua` and `telemetry/elrs.lua` are copies of the current widget's files; a test fails if they stop being identical. `telemetry/read.lua` started as a copy, with these differences:
 
 - A sensor that never arrived, or that EdgeTX marks as old, shows `--`. The current widget shows 0 or the last value.
+- A pack voltage sensor that stops isn't replaced by one later in the list, which may measure the receiver's own supply, until the link is lost.
+- The radio's own flight mode shows only when the model has no `FM` or `FMODE` sensor.
 - Downlink quality (`TQly`) has its own place, and no longer stands in for link quality.
 - The GPS position is read. Satellites and position show only while the connected quad sends them, not just because the model has the sensors.
 
@@ -61,4 +65,4 @@ EdgeTX 2.12.2 simulator, telemetry on, sticks moving all the time, 2026-12-23.
 - Memory is `collectgarbage("count")` after a full collection, 60 frames after start, minus the value before `create()`. It doesn't include the memory EdgeTX uses for the LVGL objects.
 - The memory `showPerf` displays is for all installed widgets together.
 
-It also works on a RadioMaster TX15 Max; speed was not measured there. Not tested: other radios, and EdgeTX versions other than 2.12.2.
+It also works on a RadioMaster TX15 Max; speed was not measured there. It also runs in the 2.12.6 simulator, and in the 2.11.9 simulator at 480x272. Not tested: other radios and EdgeTX versions.

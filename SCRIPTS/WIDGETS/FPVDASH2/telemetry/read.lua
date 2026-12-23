@@ -1,7 +1,8 @@
 -- Telemetry read and normalization entrypoint.
 -- Reads EdgeTX sensor values once per frame and exposes a normalized snapshot.
 -- Started as a copy of FPVDASH/telemetry/read.lua. New here: old values count
--- as missing, downlink quality, and the GPS position.
+-- as missing, a battery sensor that stops isn't replaced by another one,
+-- downlink quality, and the GPS position.
 
 local M = {}
 
@@ -152,6 +153,7 @@ function M.init()
   return {
     sourceIdCache = {},
     frameCount = 0,
+    batterySensor = nil, -- see readBattery()
     snapshot = newSnapshot(),
     batteryState = batteryModule and batteryModule.init() or nil,
   }
@@ -215,25 +217,44 @@ local function readCurrent(id)
   return getValue(id)
 end
 
--- Read the first sensor in `names` that getFieldInfo confirms exists.
+-- Read the first sensor in `names` that getFieldInfo confirms exists, and
+-- its place in the list. Looks no further than place `last`, when given.
 -- Does NOT fall back to getValue(name) to avoid EdgeTX returning 0
 -- for sensors that are not in the model.
-local function readFirst(session, names)
+local function readFirst(session, names, last)
   if not getValue then
     return nil
   end
 
-  for i = 1, #names do
+  for i = 1, last or #names do
     local id = resolveId(session, names[i])
     if id ~= false then
       local value = readCurrent(id)
       if validValue(value) then
-        return value
+        return value, i
       end
     end
   end
 
   return nil
+end
+
+-- Pack voltage. The sensors later in the list can measure something else:
+-- RxBt is the receiver's own 5 V supply on some quads. So once one has
+-- reported, a later one never takes its place until the link is lost.
+local function readBattery(session)
+  local value, place = readFirst(session, FIELD_SENSORS.battery, session.batterySensor)
+  session.batterySensor = place or session.batterySensor
+  return value
+end
+
+local function inModel(session, names)
+  for i = 1, #names do
+    if resolveId(session, names[i]) ~= false then
+      return true
+    end
+  end
+  return false
 end
 
 local function toNumber(v)
@@ -305,12 +326,14 @@ end
 -- order -- capturing only the first value silently drops the name and
 -- always fails the `type(mode) == "string"` check, which is why this
 -- fallback previously never resolved to anything.
-local function normalizeFlightMode(raw)
+-- A model that has the sensor shows nothing when it stops: the radio's
+-- mode would look like the quad's.
+local function normalizeFlightMode(raw, hasSensor)
   if type(raw) == "string" and raw ~= "" then
     return raw
   end
 
-  if getFlightMode then
+  if getFlightMode and not hasSensor then
     local _, name = getFlightMode()
     if type(name) == "string" and name ~= "" then
       return name
@@ -321,7 +344,12 @@ local function normalizeFlightMode(raw)
 end
 
 local function assignNumeric(session, field, normalizer, extra)
-  local raw = readFirst(session, FIELD_SENSORS[field])
+  local raw
+  if field == "battery" then
+    raw = readBattery(session)
+  else
+    raw = readFirst(session, FIELD_SENSORS[field])
+  end
   local value
 
   if normalizer then
@@ -345,7 +373,7 @@ local function assignText(session, field, normalizer)
   local value = nil
 
   if normalizer then
-    value = normalizer(raw)
+    value = normalizer(raw, inModel(session, FIELD_SENSORS[field]))
   elseif type(raw) == "string" then
     value = raw
   end
@@ -433,6 +461,8 @@ local function updateConnectionFlag(session)
   snapshot.connected = hasStreamingTelemetry or hasLQ or hasTxPower or hasPacketRate
 
   if not snapshot.connected then
+    -- The next connection may be another quad, with other sensors.
+    session.batterySensor = nil
     -- Prevent stale/invalid values from being rendered while disconnected.
     snapshot.packetRate = 0
     snapshot.available.packetRate = false

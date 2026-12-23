@@ -399,6 +399,8 @@ A new dashboard with larger values, GPS position and four colour options. It ins
 
 ### Install
 
+Needs **EdgeTX 2.12 or later**, like `FPVDASH`. Versions before 2.11 don't have LVGL for widgets, so it only shows a message there.
+
 1. Download `FPVDASH2-beta.zip` from a beta on the [Releases page](https://github.com/dbarrios83/edgetx-telemetry-dashboard/releases) and extract it.
 2. Copy the `FPVDASH2` folder into `/WIDGETS/` on the SD card. The final path is `/WIDGETS/FPVDASH2/`.
 3. Set a telemetry screen to `App Mode` and choose the widget **FPVDASH 2**.
@@ -422,9 +424,9 @@ To go back, choose `Telemetry Dashboard` on that screen again. To remove the bet
 - The battery ring shows volts per cell: empty at 3.3 V, full at 4.2 V.
 - Downlink quality (`TQly`) is shown.
 - Satellites and position appear only while the connected quad sends them. **Your position is visible in any photo or video of the radio.**
-- A sensor that stops sending shows `--` instead of its last value, once EdgeTX marks it as old.
+- A sensor that stops sending shows `--` instead of its last value, once EdgeTX marks it as old. Another voltage sensor or the radio's own flight mode doesn't take its place.
 
-Tested on a RadioMaster TX15 Max and in the EdgeTX 2.12.2 and 2.12.6 simulators at all three screen sizes. Other radios and EdgeTX versions haven't been tested. Please [report problems](https://github.com/dbarrios83/edgetx-telemetry-dashboard/issues) with your radio model and EdgeTX version.
+Tested on a RadioMaster TX15 Max and in the EdgeTX 2.12.2 and 2.12.6 simulators at all three screen sizes, and in the 2.11.9 simulator at 480x272. Other radios and EdgeTX versions haven't been tested. Please [report problems](https://github.com/dbarrios83/edgetx-telemetry-dashboard/issues) with your radio model and EdgeTX version.
 
 Technical details: [docs/implementation/fpvdash2.md](docs/implementation/fpvdash2.md).
 

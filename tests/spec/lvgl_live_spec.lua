@@ -76,6 +76,75 @@ return function(t, mock, paths)
       end)
     end)
 
+    t.it("a pack voltage that stops isn't replaced by another sensor", function()
+      local radio = quad({ VFAS = 23.1, RxBt = 5 })
+      radio.old = {}
+      run(radio, function(app)
+        local function pack()
+          app.widget.refresh(app.instance)
+          return app.instance.view.packV
+        end
+        t.assertEqual(pack(), "23.1V")
+        radio.old.VFAS = true
+        t.assertEqual(pack(), "--")
+        t.assertEqual(app.instance.view.cellV, "--")
+        radio.old.VFAS = nil
+        t.assertEqual(pack(), "23.1V")
+        -- After a lost link it may be another quad, that only sends RxBt.
+        radio.old.VFAS, radio.streaming = true, false
+        radio.sensors.RQly, radio.sensors.TPWR, radio.sensors.RFMD = 0, 0, 0
+        pack()
+        radio.streaming, radio.sensors.RxBt = true, 16.4
+        t.assertEqual(pack(), "16.4V")
+      end)
+    end)
+
+    t.it("a better pack voltage sensor takes over when it arrives later", function()
+      local radio = quad({ VFAS = "never", RxBt = 5 })
+      run(radio, function(app)
+        t.assertEqual(app.instance.view.packV, "5.0V")
+        radio.sensors.VFAS = 23.1
+        app.widget.refresh(app.instance)
+        t.assertEqual(app.instance.view.packV, "23.1V")
+      end)
+    end)
+
+    t.it("the radio's flight mode shows only when the model has no flight mode sensor", function()
+      local radio = quad()
+      radio.old, radio.flightMode = {}, "Normal"
+      run(radio, function(app)
+        local function mode()
+          app.widget.refresh(app.instance)
+          return app.instance.view.mode
+        end
+        t.assertEqual(mode(), "ANGL")
+        radio.old.FM = true
+        t.assertEqual(mode(), "--")
+      end)
+      radio.old, radio.sensors.FM = nil, nil
+      run(radio, function(app) t.assertEqual(app.instance.view.mode, "Normal") end)
+    end)
+
+    t.it("without LVGL it offers no options and says which EdgeTX it needs", function()
+      local texts, saved = {}, {}
+      for name, value in pairs({ lvgl = false, SMLSIZE = 0, WHITE = 0, BLACK = 0, lcd = {
+        drawFilledRectangle = function() end, drawText = function(_, _, text) texts[#texts + 1] = text end } }) do
+        saved[name] = { _G[name] }
+        _G[name] = value or nil
+      end
+      local ok, err = pcall(function()
+        local widget = loadfile(ROOT .. "main.lua")()
+        t.assertNil(next(widget.options))
+        t.assertNil(widget.useLvgl)
+        local instance = widget.create({ x = 0, y = 0, w = 200, h = 100 }, {})
+        widget.update(instance, {})
+        widget.refresh(instance)
+      end)
+      for name, value in pairs(saved) do _G[name] = value[1] end
+      if not ok then error(err, 0) end
+      t.assertEqual(table.concat(texts, " "), "FPVDASH 2 needs EdgeTX 2.12 or later")
+    end)
+
     t.it("doesn't show downlink quality as link quality", function()
       local radio = quad()
       radio.sensors.RQly = nil

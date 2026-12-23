@@ -144,6 +144,22 @@ local function refresh(widget)
   if widget.options.showPerf == 1 then updatePerf(widget) end
 end
 
+-- EdgeTX before 2.11 has no LVGL for widgets. It also doesn't know choice
+-- options: reading them there can crash the radio, so it gets none.
+if not lvgl then
+  return {
+    name = "FPVDASH 2",
+    options = {},
+    create = function(zone) return { zone = zone } end,
+    update = function() end,
+    refresh = function(widget)
+      lcd.drawFilledRectangle(0, 0, widget.zone.w, widget.zone.h, BLACK)
+      lcd.drawText(4, 4, "FPVDASH 2", SMLSIZE + WHITE)
+      lcd.drawText(4, 24, "needs EdgeTX 2.12 or later", SMLSIZE + WHITE)
+    end,
+  }
+end
+
 return {
   name = "FPVDASH 2",
   options = {

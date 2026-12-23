@@ -49,7 +49,7 @@ end
 -- Starts the widget and runs fn(app). Options: w, h, state, stickMode
 -- (option value), radioMode, sticks. state is a demo state, or "off" for
 -- the real values, taken from o.radio: sensors, old (names that stopped
--- sending), streaming, elrs (version numbers), model, timers, volts.
+-- sending), flightMode (the radio's own), streaming, elrs (version numbers), model, timers, volts.
 -- radioTheme: the EdgeTX theme's colours by name.
 function M.run(paths, o, fn)
   local saved = {}
@@ -94,7 +94,7 @@ function M.run(paths, o, fn)
   set("getDateTime", function() return { year = 2026, mon = 12, day = 22, hour = 14, min = 5, sec = 0 } end)
   set("model", { getInfo = function() return { name = radio.model or "" } end })
   set("getVersion", function() return "2.12.2", "tx15", 2, 12, 2, "EdgeTX" end)
-  set("getFlightMode", function() return 0, "" end)
+  set("getFlightMode", function() return 0, radio.flightMode or "" end)
   set("crossfireTelemetryPop", function()
     if not radio.elrs then return end
     local e = radio.elrs
