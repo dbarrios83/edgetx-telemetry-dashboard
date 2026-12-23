@@ -35,7 +35,7 @@ jobs:
           # touch entry mtimes, which otherwise vary with wall-clock
           # checkout time on every run regardless of content.
           SOURCE_DATE=$(git log -1 --format=%ct)
-          find SCRIPTS/WIDGETS/FPVDASH -exec touch -d "@${SOURCE_DATE}" {} +
+          find SCRIPTS/WIDGETS/FPVDASH SCRIPTS/WIDGETS/FPVDASH2 -exec touch -d "@${SOURCE_DATE}" {} +
 
           # -X drops extra file attributes (extended timestamps, Unix
           # UID/GID, etc.), so only file content and the now-normalized
@@ -54,15 +54,19 @@ jobs:
           # 2026-08-07).
           cd SCRIPTS/WIDGETS
           LC_ALL=C find FPVDASH -type f | LC_ALL=C sort | zip -X -@ ../../dist/FPVDASH.zip
+          # The beta widget has its own zip, so FPVDASH.zip never changes
+          # because of it.
+          LC_ALL=C find FPVDASH2 -type f | LC_ALL=C sort | zip -X -@ ../../dist/FPVDASH2-beta.zip
           cd ../..
           echo "Archive contents:"
           unzip -l dist/FPVDASH.zip
+          unzip -l dist/FPVDASH2-beta.zip
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
           name: FPVDASH
-          path: dist/FPVDASH.zip
+          path: dist/*.zip
           if-no-files-found: error
 
   release:
@@ -93,10 +97,21 @@ jobs:
           # it. Check first, create only if missing, then always upload
           # with --clobber so a rerun replaces the asset instead of
           # failing on "already exists".
+          #
+          # A tag with a dash, such as v2.0.0-beta.1, is a beta: it becomes
+          # a pre-release, so releases/latest keeps pointing at the stable
+          # version, and it's the only kind that carries the beta zip.
+          FILES=(dist/FPVDASH.zip)
+          FLAGS=()
+          if [[ "$TAG" == *-* ]]; then
+            FILES+=(dist/FPVDASH2-beta.zip)
+            FLAGS+=(--prerelease)
+          fi
           if ! gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
             gh release create "$TAG" \
               --title "$TAG" \
               --generate-notes \
+              "${FLAGS[@]}" \
               --repo "$REPO"
           fi
-          gh release upload "$TAG" dist/FPVDASH.zip --clobber --repo "$REPO"
+          gh release upload "$TAG" "${FILES[@]}" --clobber --repo "$REPO"

@@ -1,6 +1,8 @@
 # edgetx-telemetry-dashboard
 A modern telemetry dashboard widget for EdgeTX colour screen radios.
 
+**New: [FPVDASH 2 beta](#fpvdash-2-beta)**, a redesigned dashboard you can try beside the current one.
+
 # EdgeTX Widgets Installation Guide
 
 This guide explains how to install and configure the `FPVDASH` widget from this repository on an EdgeTX-compatible transmitter.
@@ -384,6 +386,47 @@ In practice, it groups into:
 
 1. Open SD card contents.
 2. Remove folder: `/WIDGETS/FPVDASH/`.
+
+## FPVDASH 2 (beta)
+
+A new dashboard with larger values, GPS position and four colour options. It installs beside `FPVDASH` and doesn't change it.
+
+![FPVDASH 2 in its four colours](docs/img/fpvdash2_colors.png)
+
+*Simulator screenshots with made-up telemetry: Light, Dark blue, Black and gold, White and gold.*
+
+**This is a beta.** Don't rely on it as your only battery or link warning: keep a voice alarm or your OSD.
+
+### Install
+
+1. Download `FPVDASH2-beta.zip` from a beta on the [Releases page](https://github.com/dbarrios83/edgetx-telemetry-dashboard/releases) and extract it.
+2. Copy the `FPVDASH2` folder into `/WIDGETS/` on the SD card. The final path is `/WIDGETS/FPVDASH2/`.
+3. Set a telemetry screen to `App Mode` and choose the widget **FPVDASH 2**.
+
+To go back, choose `Telemetry Dashboard` on that screen again. To remove the beta, delete `/WIDGETS/FPVDASH2/`.
+
+### Options
+
+| Option | Values |
+|---|---|
+| `colors` | Light, Dark blue, Black and gold, White and gold |
+| `textSize` | Large, Medium, Small |
+| `transpLvl` | How much of the wallpaper shows through: Off, 1, 2, 3 |
+| `stickMode` | Auto (the radio's setting), 1-4 |
+| `gpsFormat` | Degrees and minutes, or Military (MGRS) |
+| `showPerf` | Shows CPU, frames per second and Lua memory in the header |
+| `demoState` | Off, or made-up values with a DEMO tag |
+
+### What's different from FPVDASH
+
+- The battery ring shows volts per cell: empty at 3.3 V, full at 4.2 V.
+- Downlink quality (`TQly`) is shown.
+- Satellites and position appear only while the connected quad sends them. **Your position is visible in any photo or video of the radio.**
+- A sensor that stops sending shows `--` instead of its last value, once EdgeTX marks it as old.
+
+Tested on a RadioMaster TX15 Max and in the EdgeTX 2.12.2 simulator at all three screen sizes. Other radios and EdgeTX versions haven't been tested. Please [report problems](https://github.com/dbarrios83/edgetx-telemetry-dashboard/issues) with your radio model and EdgeTX version.
+
+Technical details: [docs/implementation/fpvdash2.md](docs/implementation/fpvdash2.md).
 
 ## Development
 

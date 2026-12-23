@@ -2,7 +2,7 @@
 --
 -- Shows values and changes no setting. The only thing it sends is a "who
 -- are you" to the ELRS module, about once a second until it answers, to
--- know its version. Not part of the release zip yet.
+-- know its version.
 
 local PARTS = { "header", "battery", "link", "sticks", "strips" }
 local STICK_SOURCES = { "rud", "ele", "thr", "ail" }

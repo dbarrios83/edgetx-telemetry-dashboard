@@ -1,6 +1,6 @@
 # FPVDASH 2
 
-The next FPVDASH, built with EdgeTX's LVGL objects. It lives in `SCRIPTS/WIDGETS/FPVDASH2/`, apart from the current widget, and is not in the release zip.
+The next FPVDASH, built with EdgeTX's LVGL objects. It lives in `SCRIPTS/WIDGETS/FPVDASH2/`, apart from the current widget, and has its own zip, `FPVDASH2-beta.zip`, which only beta releases carry (tags with a dash, such as `v2.0.0-beta.1`).
 
 It shows real telemetry and changes no setting. The only thing it sends is the ELRS version request the current widget also sends, once a second until the module answers.
 
@@ -57,4 +57,4 @@ EdgeTX 2.12.2 simulator, telemetry on, sticks moving all the time, 2026-12-23.
 - Memory is `collectgarbage("count")` after a full collection, 60 frames after start, minus the value before `create()`. It doesn't include the memory EdgeTX uses for the LVGL objects.
 - The memory `showPerf` displays is for all installed widgets together.
 
-Not tested: a real radio, and EdgeTX versions other than 2.12.2.
+It also works on a RadioMaster TX15 Max; speed was not measured there. Not tested: other radios, and EdgeTX versions other than 2.12.2.
