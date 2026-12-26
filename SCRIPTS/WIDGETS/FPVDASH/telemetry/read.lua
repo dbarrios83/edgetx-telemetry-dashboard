@@ -55,6 +55,11 @@ local batteryModule = loadSiblingModule("telemetry/battery.lua")
 -- frame counter it governs are per-session (see M.init()).
 local RESCAN_INTERVAL = 90
 
+-- After a link lost for less than this (in getTime() steps of 10 ms) it's
+-- taken to be the same pack, so its cell count is kept. Counting the cells
+-- of a drained pack again would give one too few, and show it as full.
+local SAME_PACK_TIME = 1000
+
 -- Preferred ELRS/CRSF names first, generic fallbacks after.
 -- NOTE: "RSSI" intentionally omitted from rssi field to avoid
 -- reading EdgeTX's internal radio RSSI instead of telemetry RSSI.
@@ -188,6 +193,7 @@ function M.init()
     frameCount = 0,
     snapshot = newSnapshot(),
     batteryState = batteryModule and batteryModule.init() or nil,
+    lostAt = nil, -- when the link was lost
   }
 end
 
@@ -468,7 +474,9 @@ end
 -- main.lua. Selects which RFMD rate table to decode packet rate with;
 -- omitted or unrecognized versions leave packetRate unavailable rather
 -- than guessing.
-function M.snapshot(session, elrsMajorVersion)
+-- time (optional): getTime(). Without it, every lost link resets the cell
+-- count.
+function M.snapshot(session, elrsMajorVersion, time)
   session.frameCount = session.frameCount + 1
   if session.frameCount >= RESCAN_INTERVAL then
     session.frameCount = 0
@@ -500,7 +508,19 @@ function M.snapshot(session, elrsMajorVersion)
   local snapshot = session.snapshot
 
   if batteryModule and session.batteryState then
+    -- After a longer loss the next connection may be a different pack; do
+    -- not carry a stale latched cell count over to it. Checked before
+    -- resolving, as the widget may not have been drawn in the meantime.
+    if not snapshot.connected then
+      session.lostAt = session.lostAt or time
+    end
+    local lost = session.lostAt or not snapshot.connected
+    if lost and not (time and session.lostAt and time - session.lostAt < SAME_PACK_TIME) then
+      batteryModule.reset(session.batteryState)
+    end
+
     if snapshot.connected then
+      session.lostAt = nil
       local explicitCells = readExplicitCellCount(session)
       -- snapshot.battery defaults to 0 when the sensor is undiscovered
       -- (see assignNumeric), which battery.lua must not mistake for a
@@ -511,9 +531,6 @@ function M.snapshot(session, elrsMajorVersion)
       snapshot.batteryCells = cells
       snapshot.batteryCellVoltage = cellVoltage
     else
-      -- A new connection may be a different pack; do not carry a stale
-      -- latched cell count across a disconnect.
-      batteryModule.reset(session.batteryState)
       snapshot.batteryCells = nil
       snapshot.batteryCellVoltage = nil
     end

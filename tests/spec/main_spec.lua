@@ -37,6 +37,27 @@ return function(t, mock, paths)
     end)
   end)
 
+  t.describe("main.lua cell count after a telemetry dropout", function()
+    t.it("survives a short dropout of a drained pack, not a long one", function()
+      for wait, cells in pairs({ [900] = 6, [1000] = 5 }) do
+        local fixture = { sensors = { VFAS = { value = 25.0 }, RQly = { value = 95 } } }
+        mock.withInstall(fixture, function()
+          local main = paths.loadWidgetModule("main.lua")
+          local widget = main.create(ZONE, { darkTheme = 1, transpLvl = 1 })
+          main.refresh(widget)
+          t.assertEqual(widget.telemetry.batteryCells, 6)
+          fixture.sensors.RQly.value, fixture.sensors.VFAS.value = 0, 0
+          main.refresh(widget)
+          t.assertNil(widget.telemetry.batteryCells)
+          mock.advanceTime(wait)
+          fixture.sensors.RQly.value, fixture.sensors.VFAS.value = 95, 21.0
+          main.refresh(widget)
+          t.assertEqual(widget.telemetry.batteryCells, cells)
+        end)
+      end
+    end)
+  end)
+
   t.describe("main.lua transparency resolution (plain VALUE option, 0-based)", function()
     -- Simulates an EdgeTX build with neither COMBO nor CHOICE defined,
     -- which is exactly the condition main.lua's own OPTION_COMBO check
