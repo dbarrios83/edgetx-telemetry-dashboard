@@ -11,8 +11,10 @@
 --   2. Falling back to voltage-based inference only when Cels is
 --      unavailable, and latching the highest credible inferred count
 --      for as long as the link stays connected, so a pack cannot
---      "shrink" mid-flight as it drains. The latch resets on
---      disconnect, since a new connection may be a different pack.
+--      "shrink" mid-flight as it drains. The latch resets after a
+--      longer disconnect, since the next connection may be a
+--      different pack; it survives a short dropout (see
+--      SAME_PACK_TIME in telemetry/read.lua).
 
 local M = {}
 
@@ -42,9 +44,10 @@ function M.init()
   }
 end
 
--- Clears the latch. Call when telemetry disconnects: a new connection
--- may be a different pack, so inference should start fresh rather than
--- staying pinned to whatever was latched before.
+-- Clears the latch. Call when telemetry was lost for longer than a short
+-- dropout: the next connection may be a different pack, so inference
+-- should start fresh rather than staying pinned to whatever was latched
+-- before.
 function M.reset(state)
   state.latchedCells = nil
 end
