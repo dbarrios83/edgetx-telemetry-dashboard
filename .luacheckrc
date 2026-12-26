@@ -29,12 +29,14 @@ max_line_length = false
 
 read_globals = {
   -- Sensor / telemetry read API
-  "getValue", "getFieldInfo", "getFlightMode", "getRSSI", "getTime",
-  "getDateTime", "getVersion", "getStickMode", "model",
+  "getValue", "getSourceValue", "getFieldInfo", "getFlightMode", "getRSSI", "getTime",
+  "getDateTime", "getVersion", "getStickMode", "getGeneralSettings", "model",
   -- CRSF telemetry bus (ELRS device-info request/response)
   "crossfireTelemetryPush", "crossfireTelemetryPop",
   -- EdgeTX's substitute for require() -- see main.lua/telemetry/read.lua
   "loadScript",
+  -- FPVDASH2 (LVGL)
+  "lvgl", "getUsage", "TINSIZE", "LEFT", "CENTER", "RIGHT",
   -- Drawing API
   "lcd", "Bitmap",
   -- Color constants
@@ -42,6 +44,8 @@ read_globals = {
   "GREY", "GRAY", "DARKGREY", "DARKGRAY", "LIGHTGREY", "LIGHTGRAY",
   "CUSTOM_COLOR", "TEXT_COLOR",
   "THEME_PRIMARY", "THEME_SECONDARY", "THEME_FOCUS", "THEME_WARNING",
+  "COLOR_THEME_PRIMARY2", "COLOR_THEME_SECONDARY1", "COLOR_THEME_SECONDARY2", "COLOR_THEME_SECONDARY3",
+  "COLOR_THEME_FOCUS",
   -- Text-size / draw-flag constants
   "SMLSIZE", "MIDSIZE", "DBLSIZE", "BOLD", "SHADOWED", "SOLID", "FORCE",
   -- Widget-option type constants
