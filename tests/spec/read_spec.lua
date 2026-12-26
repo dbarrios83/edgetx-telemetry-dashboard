@@ -378,6 +378,53 @@ return function(t, mock, paths)
     end)
   end)
 
+  t.describe("telemetry/read.lua cell count after a telemetry dropout", function()
+    -- A 6S pack drained to 21.0V loses the link for `ticks` (10 ms each).
+    -- With `hidden` the widget isn't drawn again until the link is back.
+    local function dropout(ticks, hidden)
+      local fixture = { sensors = { VFAS = { value = 25.0 }, RQly = { value = 95 } } }
+      local snap
+      mock.withInstall(fixture, function()
+        local read = paths.loadWidgetModule("telemetry/read.lua")
+        local session = read.init()
+        t.assertEqual(read.snapshot(session, nil, 100).batteryCells, 6)
+        fixture.sensors.RQly.value, fixture.sensors.VFAS.value = 0, 0
+        t.assertNil(read.snapshot(session, nil, 200).batteryCells)
+        if not hidden then read.snapshot(session, nil, 200 + ticks - 1) end
+        fixture.sensors.RQly.value, fixture.sensors.VFAS.value = 95, 21.0
+        snap = read.snapshot(session, nil, 200 + ticks)
+      end)
+      return snap
+    end
+
+    t.it("keeps a drained 6S pack at 6S after a short dropout, never reporting it as full", function()
+      local snap = dropout(900)
+      t.assertEqual(snap.batteryCells, 6)
+      t.assertNear(snap.batteryCellVoltage, 3.50, 0.01)
+    end)
+
+    t.it("counts the cells again after 10 seconds without a link, also when hidden meanwhile", function()
+      t.assertEqual(dropout(1000).batteryCells, 5)
+      t.assertEqual(dropout(1000, true).batteryCells, 5)
+    end)
+
+    t.it("starts the 10 seconds again at every dropout", function()
+      local fixture = { sensors = { VFAS = { value = 25.0 }, RQly = { value = 95 } } }
+      mock.withInstall(fixture, function()
+        local read = paths.loadWidgetModule("telemetry/read.lua")
+        local session = read.init()
+        read.snapshot(session, nil, 0)
+        fixture.sensors.VFAS.value = 21.0
+        for time = 600, 3600, 600 do
+          fixture.sensors.RQly.value = 0
+          read.snapshot(session, nil, time)
+          fixture.sensors.RQly.value = 95
+          t.assertEqual(read.snapshot(session, nil, time + 300).batteryCells, 6)
+        end
+      end)
+    end)
+  end)
+
   t.describe("telemetry/read.lua negative-cache rescan", function()
     t.it("retries a sensor that becomes available after the rescan interval", function()
       local fixture = { sensors = {} } -- Curr starts undiscovered

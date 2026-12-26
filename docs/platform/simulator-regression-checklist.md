@@ -117,9 +117,10 @@ would have failed.
 | 2 | 4S pack draining below 13.05V | Connect at 16.8V (4S full) → drop to 13.05V | Stays **4S**; at 13.05V shows ~3.26V/cell, critical — not misread as 3S "full" | **Pass** (2026-08-06) | Yes |
 | 3 | Exact full-charge LiHV, no round-up | Connect at exactly 8.70V | Reads as **2S**, not 3S | **Pass** (2026-08-06) | |
 | 4 | Exact full-charge LiHV, no round-up | Connect at exactly 17.40V | Reads as **4S**, not 5S | **Pass** (2026-08-06) | |
-| 5 | Disconnect/reconnect resets the latch | Connect at 25.0V (6S) → disconnect → reconnect at 8.4V (a different, smaller pack) | New connection reads as **2S**, not pinned to the previous 6S | **Pass** (2026-08-06) | |
+| 5 | Disconnect/reconnect resets the latch | Connect at 25.0V (6S) → disconnect for 10 seconds or more → reconnect at 8.4V (a different, smaller pack) | New connection reads as **2S**, not pinned to the previous 6S | **Pass** (2026-08-06) | |
 | 6 | Fresh connection reading 0V, no prior history | Discover `RxBt`, value `0`, no earlier nonzero reading this session | Shows `0.00V` (no `(NS)` suffix — cell count was never established) and the **dead** icon — not `--.--V`/no icon | **Pass** (2026-08-06) | |
 | 7 | Pack drains to 0V after cells were already latched | Connect at 16.8V (4S) → drop to 0V | Shows `0.00V (4S)` (latch still holds) and the **dead** icon | **Pass** (2026-08-06) | |
+| 8 | Short dropout with a drained pack | Connect at 25.0V (6S) → drop to 21.0V → disconnect for less than 10 seconds → reconnect at 21.0V | Stays **6S** at ~3.50V/cell — never 5S at 4.20V | | |
 
 **Rows 6-7 added (2026-08-06):** a discovered sensor genuinely reading
 0V is a real "dead battery" measurement, the same way Step 4 already

@@ -136,8 +136,17 @@ behavior. Full technical detail and sourcing:
 when the flight controller doesn't report it explicitly, and *never
 lets the inferred count decrease while the same pack stays connected*
 — a draining 6S pack cannot be mistaken for a smaller, "full" pack
-mid-flight. The count only resets when telemetry disconnects and
-reconnects (a new connection may be a different pack). A battery
+mid-flight. The count only resets after 10 seconds without telemetry
+(the next connection may be a different pack), so a short dropout in
+flight doesn't change it. Wait that long when you change packs, or a pack
+with fewer cells looks emptier than it is.
+
+**Connect a charged pack, and check the cell count before takeoff.** A
+pack that is already low when telemetry connects can be counted one cell
+too few, and then looks fuller than it is: a 6S pack at 21 V counts as 5S
+at 4.20 V per cell.
+
+A battery
 sensor that's discovered but genuinely reads 0V is shown as `0.00V`
 with the critical/dead battery icon — a real zero reading is treated
 as "dead," not "unknown"; only a sensor that was never discovered at

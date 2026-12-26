@@ -395,7 +395,7 @@ local function refresh(widget, event, touchState)
   end
 
   if telemetryRead and telemetryRead.snapshot and widget.telemetrySession then
-    widget.telemetry = telemetryRead.snapshot(widget.telemetrySession, elrsMajorVersion)
+    widget.telemetry = telemetryRead.snapshot(widget.telemetrySession, elrsMajorVersion, getTime and getTime())
   else
     widget.telemetry = nil
   end
