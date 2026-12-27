@@ -1,9 +1,25 @@
 # edgetx-telemetry-dashboard
 A modern telemetry dashboard widget for EdgeTX colour screen radios.
 
+## Which one should I install?
+
+| | FPVDASH | [FPVDASH 2 (beta)](#fpvdash-2-beta) |
+|---|---|---|
+| Status | Stable | Beta: help test it |
+| Name on the radio | Telemetry Dashboard | FPVDASH 2 |
+| Look | Icons, dark or light | Larger values, battery ring, five colour choices |
+| Only here | | GPS position, downlink quality, three text sizes |
+| Download | `FPVDASH.zip` | `FPVDASH2-beta.zip` |
+
+Both need EdgeTX 2.12 or later and can be installed side by side.
+
+![FPVDASH 2 in Black and gold](docs/img/fpvdash2_black_gold.png)
+
+*FPVDASH 2 in the EdgeTX simulator, with made-up telemetry.*
+
 # EdgeTX Widgets Installation Guide
 
-This guide explains how to install and configure the `FPVDASH` widget from this repository on an EdgeTX-compatible transmitter.
+This guide explains how to install and configure the `FPVDASH` widget from this repository on an EdgeTX-compatible transmitter. For the new dashboard, go to [FPVDASH 2 (beta)](#fpvdash-2-beta).
 
 ![Dashboard Overview](docs/img/dashboard_overview.png)
 
@@ -144,7 +160,8 @@ with fewer cells looks emptier than it is.
 **Connect a charged pack, and check the cell count before takeoff.** A
 pack that is already low when telemetry connects can be counted one cell
 too few, and then looks fuller than it is: a 6S pack at 21 V counts as 5S
-at 4.20 V per cell.
+at 4.20 V per cell. It applies to both dashboards, unless the flight
+controller reports the cells.
 
 A battery
 sensor that's discovered but genuinely reads 0V is shown as `0.00V`
@@ -392,7 +409,61 @@ In practice, it groups into:
 ## Uninstallation
 
 1. Open SD card contents.
-2. Remove folder: `/WIDGETS/FPVDASH/`.
+2. Remove folder: `/WIDGETS/FPVDASH/`, and `/WIDGETS/FPVDASH2/` if you tried the beta.
+
+## FPVDASH 2 (beta)
+
+A new dashboard with larger values, GPS position and five colour choices. It installs beside `FPVDASH` and doesn't change it.
+
+![FPVDASH 2 in its own four colours](docs/img/fpvdash2_colors.png)
+
+*Simulator screenshots with made-up telemetry: Light, Dark blue, Black and gold, White and gold. The fifth choice, EdgeTX theme, takes the colours of the radio's own theme.*
+
+**This is a beta.** Don't rely on it as your only battery or link warning: keep a voice alarm or your OSD.
+
+### Install
+
+Needs **EdgeTX 2.12 or later** and a 480x272, 480x320 or 800x480 screen. On versions before 2.11 it can't run and only shows a message.
+
+1. Download `FPVDASH2-beta.zip` from a beta on the [Releases page](https://github.com/dbarrios83/edgetx-telemetry-dashboard/releases) and extract it.
+2. Copy the `FPVDASH2` folder into `/WIDGETS/` on the SD card. The final path is `/WIDGETS/FPVDASH2/`.
+3. [Discover the sensors](#3-bind-and-discover-sensors), if the model doesn't have them yet.
+4. Set a telemetry screen to `App Mode` and choose the widget **FPVDASH 2**.
+
+To look around without a quad, set `demoState` to Normal. Set it back to Off before flying.
+
+To go back, choose `Telemetry Dashboard` on that screen again. To remove the beta, delete `/WIDGETS/FPVDASH2/`.
+
+### Options
+
+| Option | Values |
+|---|---|
+| `colors` | Light, Dark blue, Black and gold (default), White and gold, or EdgeTX theme (follows the radio's theme) |
+| `textSize` | Large, Medium (default), Small |
+| `transpLvl` | How much of the wallpaper shows through: Off (default), 1, 2, 3 |
+| `stickMode` | Auto (default, the radio's setting), 1-4 |
+| `gpsFormat` | Degrees and minutes (default), or Military (MGRS) |
+| `showPerf` | Shows CPU, frames per second and Lua memory in the header, in place of the versions (default off) |
+| `demoState` | Off (default), or made-up values with a DEMO tag: Normal, Warning, No telemetry, Long names, No GPS |
+
+### What's different from FPVDASH
+
+- The battery ring shows volts per cell: empty at 3.3 V, full at 4.2 V.
+- Downlink quality (`TQly`) is shown.
+- Satellites and position appear only while the connected quad sends them. **Your position is visible in any photo or video of the radio.**
+- A sensor that stops sending shows `--` instead of its last value, once EdgeTX marks it as old. Another voltage sensor or the radio's own flight mode doesn't take its place.
+
+Tested on a RadioMaster TX15 Max and in the EdgeTX 2.12.2 and 2.12.6 simulators at all three screen sizes, and in the 2.11.9 simulator at 480x272. Other radios and EdgeTX versions haven't been tested. Please [report problems](https://github.com/dbarrios83/edgetx-telemetry-dashboard/issues) with your radio model and EdgeTX version.
+
+### If something looks wrong
+
+- **`--` in place of a value:** the sensor isn't in the model, or the quad stopped sending it. Discover the sensors again.
+- **No satellites or position:** the connected quad doesn't send GPS.
+- **A DEMO tag in the header:** the values are made up. Set `demoState` to Off.
+- **Wrong number of cells:** see [Battery cell count](#behavior-notes).
+- **"use App Mode" message:** set the telemetry screen to `App Mode`.
+
+Technical details: [docs/implementation/fpvdash2.md](docs/implementation/fpvdash2.md).
 
 ## Development
 
